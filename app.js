@@ -50,6 +50,15 @@ function unit(s,mode){
  if(mode==='difference')return /^(%|percent)$/i.test(s.unit)?'percentage points':s.unit;
  return '%';
 }
+function shortColumn(series,frequency){
+ const interval={weekly:'1w',monthly:'1m',quarterly:'1q'}[frequency];
+ const modes=new Set(series.map(item=>item.short));
+ if(modes.size===1&&modes.has('level'))return ['Published reading'];
+ if(modes.has('level'))return [interval+' reading','Change or level as labeled'];
+ if(modes.size===1&&modes.has('annualized'))return [interval+' % change','Annualized'];
+ if(modes.size===1&&modes.has('percent'))return [interval+' % change'];
+ return [interval+' change',modes.has('annualized')?'Growth rates annualized':'Units by series'];
+}
 function modeLabel(mode,f){
  if(mode==='level')return 'Published level';
  if(mode==='yoy')return 'Year-over-year change';
@@ -272,7 +281,7 @@ async function start(){
    const levelUnit=sharedUnit(detail.map(item=>item.unit));
    const trendLabel=sharedUnit(detail.map(item=>trendUnit(item,f)));
    el('tableTitle').textContent='Observations and comparisons · '+displayPeriod(anchor,f);
-   const cols=[['Series'],['Reference period'],['Published level',levelUnit||'Units by series'],['Short change or level'],
+   const cols=[['Series'],['Reference period'],['Published level',levelUnit||'Units by series'],shortColumn(detail,f),
      ...horizons.map(h=>[h+' trend',trendLabel||'Units by series']),['Long change or level']];
    if(weighted)cols.push([r.slug==='cpi'?'Basket weight':r.slug==='production'?'Relative importance':'Share of total',r.slug==='cpi'?'% · Dec 2025':'% · '+anchor]);
    el('columns').replaceChildren();
