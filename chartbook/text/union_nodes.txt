@@ -1,3 +1,0 @@
-\absnode{{2023-02-01}}{6.039044943163595}{\scriptsize 10.1\%}
-\absnode{{2023-02-01}}{11.683303885432359}{\scriptsize 1.2\%}
-\absnode{{2023-02-01}}{16.288517884537526}{\scriptsize Dec\\ \scriptsize 2022:}

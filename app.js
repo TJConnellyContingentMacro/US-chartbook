@@ -1,0 +1,278 @@
+const el=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+function shift(period,n,freq){
+ const at=new Date(period.slice(0,7)+(freq==='weekly'?period.slice(7):'-01')+'T00:00:00Z');
+ if(freq==='weekly')at.setUTCDate(at.getUTCDate()+7*n);
+ else at.setUTCMonth(at.getUTCMonth()+n*(freq==='quarterly'?3:1));
+ return at.toISOString().slice(0,freq==='weekly'?10:7);
+}
+const displayPeriod=(p,f)=>f==='quarterly'?p.slice(0,4)+' Q'+Math.ceil(Number(p.slice(5,7))/3):p;
+function chart(canvas,points,labels,bars,meta){
+ const w=canvas.clientWidth,h=220,d=window.devicePixelRatio||1;canvas.width=w*d;canvas.height=h*d;
+ const c=canvas.getContext('2d');c.scale(d,d);c.font='12px Arial';c.fillStyle='#334959';
+ const vals=points.filter(Number.isFinite);
+ let lo=vals.length?Math.min(...vals):0,hi=vals.length?Math.max(...vals):1;if(bars){lo=Math.min(0,lo);hi=Math.max(0,hi)}if(lo===hi){lo-=1;hi+=1}
+ const left=Math.max(55,...[lo,hi].map(v=>c.measureText(fmt.format(v)).width+12)),axis=w-left-8;
+ window.ChartInspect?.attach(canvas,{labels,lines:[{name:meta.name,unit:meta.unit,values:points}],left,right:8,vintage:meta.vintage});
+ if(!vals.length){c.fillText('No observations for this window',8,55);return}
+ const x=i=>left+axis*(i+.5)/points.length,y=v=>176-(v-lo)/(hi-lo)*150;
+ for(let i=0;i<=4;i++){const v=lo+i*(hi-lo)/4;c.fillStyle='#d5dfe0';c.fillRect(left,y(v),axis,1);c.fillStyle='#344958';c.fillText(fmt.format(v),1,y(v)+4)}
+ c.strokeStyle='#09786c';c.lineWidth=2;c.beginPath();let active=false;
+ points.forEach((v,i)=>{if(!Number.isFinite(v)){active=false;return}
+ if(bars){const bw=axis/points.length*.74;c.fillStyle=v<0?'#995037':'#09786c';c.fillRect(x(i)-bw/2,Math.min(y(v),y(0)),bw,Math.max(1,Math.abs(y(v)-y(0))))}
+ else{if(active)c.lineTo(x(i),y(v));else c.moveTo(x(i),y(v));active=true}});c.stroke();
+ c.fillStyle='#344958';c.fillText(labels[0],left,205);c.textAlign='right';c.fillText(labels.at(-1),w-3,205);
+}
+const groups={
+ prices:[['cpi','Prices'],['ppi','Prices'],['import-prices','Prices']],
+ labor:[['employment','Labor market'],['jolts','Labor market'],['claims','Labor market'],['eci','Labor market']],
+ census:[['retail','Spending and income'],['construction','Housing'],['homes','Housing']],
+ output:[['production','Output and trade'],['outlays','Spending and income'],['gdp','Output and trade']],
+ durables:[['durables','Output and trade']],trade:[['trade','Output and trade']],productivity:[['productivity','Labor market']]
+};
+const format=v=>Number.isFinite(v)?fmt.format(v):'—';
+function change(values,p,f,n,mode){
+ const a=values[p];if(!Number.isFinite(a))return null;
+ if(mode==='level')return a;
+ const b=values[shift(p,-n,f)];if(!Number.isFinite(b))return null;
+ if(mode==='difference')return a-b;
+ if(!b)return null;
+ const periodsPerYear=f==='quarterly'?4:f==='weekly'?52:12;
+ return 100*((a/b)**(mode==='annualized'?periodsPerYear/n:1)-1);
+}
+function metric(s,p,f,long){
+ const mode=long?s.long:s.short;
+ const n=mode==='yoy'?(f==='quarterly'?4:f==='weekly'?52:12):1;
+ return change(long&&s.annualValues?s.annualValues:s.values,p,f,n,mode);
+}
+function unit(s,mode){
+ if(mode==='level')return s.unit;
+ if(mode==='difference')return /^(%|percent)$/i.test(s.unit)?'percentage points':s.unit;
+ return '%';
+}
+function modeLabel(mode,f){
+ if(mode==='level')return 'Published level';
+ if(mode==='yoy')return 'Year-over-year change';
+ if(mode==='annualized')return 'Quarterly annualized growth';
+ return ({weekly:'Weekly',monthly:'Monthly',quarterly:'Quarterly'})[f]+' change';
+}
+function basis(s,long){
+ if(s.basis==='Monthly SA · annual NSA')return long?'NSA':'SA';
+ return long?(s.annualBasis||s.basis):s.basis;
+}
+function windowDates(end,count,f,first){
+ return Array.from({length:count},(_,i)=>shift(end,i-count+1,f)).filter(t=>t>=first);
+}
+function refPeriod(s,r,releasePeriod){
+ if(r.frequency!=='weekly'||!s.period)return releasePeriod;
+ return shift(releasePeriod,Math.round((Date.parse(s.period)-Date.parse(r.period))/604800000),'weekly');
+}
+function describe(s,p,f){
+ const value=metric(s,p,f,false),mode=s.short;
+ if(value===null)return s.label+' had no available '+modeLabel(mode,f).toLowerCase()+' for '+displayPeriod(p,f)+'.';
+ if(mode==='level')return s.label+' was '+format(value)+' '+s.unit+' in '+displayPeriod(p,f)+'.';
+ const measureUnit=unit(s,mode).replace(/^thousands( of)?/,'thousand').replace(/^millions( of)?/,'million');
+ const delta=measureUnit==='%'?Math.abs(value).toFixed(1)+'%':format(Math.abs(value))+' '+measureUnit;
+ const movement=value===0?'was unchanged':(value>0?'rose ':'fell ')+delta;
+ return s.label+' '+movement+(mode==='annualized'?' at an annualized rate':'')+(f==='weekly'?' in the week ending ':' in ')+displayPeriod(p,f)+'.';
+}
+// Comparisons use explicitly related measures. A component rate is not a contribution.
+
+function summary(r,anchor){
+ const f=r.frequency,ss=r.series,get=(i,long=false)=>ss[i]?metric(ss[i],refPeriod(ss[i],r,anchor),f,long):null;
+ const dv=i=>ss[i]?change(ss[i].values,refPeriod(ss[i],r,anchor),f,1,'difference'):null;
+ let headline=describe(ss[0],refPeriod(ss[0],r,anchor),f);
+ function magnitude(x){return (x>0?'+':'')+format(x)}
+ function compare(i,j){
+   if(!Number.isFinite(get(i))||!Number.isFinite(get(j)))return '';
+   return ss[i].label+' changed '+magnitude(get(i))+'% versus '+magnitude(get(j))+'% for '+ss[j].label.toLowerCase()+'.';
+ }
+ let detail='';
+ if(r.slug==='gdp'){
+   const valid=ss.slice(1).filter(x=>x.short==='level'&&Number.isFinite(x.values[anchor]));
+   const ranked=valid.sort((a,b)=>b.values[anchor]-a.values[anchor]);
+   if(ranked.length>1){
+    const top=ranked[0],low=ranked.at(-1);
+    detail='Among the reported contributions, '+top.label.toLowerCase()+' was largest ('+magnitude(top.values[anchor])+' pp) and '+low.label.toLowerCase()+' was smallest ('+magnitude(low.values[anchor])+' pp).';
+   }
+ }else if(['retail','construction','durables'].includes(r.slug)){
+   const idx=r.slug==='construction'?2:1,total=dv(0),component=dv(idx);
+   if(Number.isFinite(total)&&Number.isFinite(component)){
+     const residual=total-component;
+     if(r.slug==='construction')detail='Single-family starts accounted for '+magnitude(component)+' thousand units of the monthly change. Other housing units accounted for '+magnitude(residual)+' thousand.';
+     else {
+       const scale=/million/i.test(ss[0].unit)?1000:1;
+       const units=scale===1000?'billion dollars':ss[0].unit;
+       const sector=r.slug==='retail'?'vehicle and parts dealers':'transportation equipment';
+       detail='Excluding '+sector+', the change was '+magnitude(component/scale)+' '+units+'. The implied change for '+sector+' was '+magnitude(residual/scale)+' '+units+'.';
+     }
+   }
+ }else if(r.slug==='employment'){
+   const v=dv(1),all=dv(0);
+   if(Number.isFinite(v)&&Number.isFinite(all))detail='Private payrolls changed by '+magnitude(v)+' thousand jobs and government payrolls by '+magnitude(all-v)+' thousand.';
+   if(ss[5])detail+=' '+describe(ss[5],anchor,f);
+ }else if(r.slug==='claims'){
+   detail=describe(ss[1],refPeriod(ss[1],r,anchor),f);
+   if(ss[2]&&Number.isFinite(ss[2].values[anchor]))detail+=' The four-week initial claims average was '+format(ss[2].values[anchor])+'.';
+ }else if(r.slug==='homes'){
+   if(Number.isFinite(ss[1]?.values[anchor])&&Number.isFinite(ss[2]?.values[anchor]))detail='Month-end inventory of '+format(ss[1].values[anchor])+' thousand houses represented '+format(ss[2].values[anchor])+' months of sales.';
+ }else if(r.slug==='trade'){
+   const balance=ss[0].values[anchor],prior=ss[0].values[shift(anchor,-1,f)];
+   if(Number.isFinite(balance)&&Number.isFinite(prior)&&balance<0&&prior<0){
+     const diff=balance-prior;
+     headline='The goods and services deficit '+(diff===0?'was unchanged':(diff>0?'narrowed':'widened')+' by $'+Math.abs(diff).toFixed(1)+' billion')+' to $'+Math.abs(balance).toFixed(1)+' billion in '+anchor+'.';
+   }
+   const exports=ss.findIndex(x=>x.label==='Goods and services exports'),imports=ss.findIndex(x=>x.label==='Goods and services imports');
+   if(exports>=0&&imports>=0&&Number.isFinite(dv(exports))&&Number.isFinite(dv(imports))){
+     detail='Exports changed by '+magnitude(dv(exports))+' billion dollars and imports by '+magnitude(dv(imports))+' billion dollars.';
+   }
+ }else if(r.slug==='productivity'){
+   const output=ss.findIndex(x=>x.label==='Real output'),hours=ss.findIndex(x=>x.label==='Hours worked');
+   detail=compare(output,hours);
+   if(ss[1])detail+=' '+describe(ss[1],anchor,f);
+ }else if(r.slug==='jolts'){
+   detail=[1,3].filter(i=>ss[i]).map(i=>describe(ss[i],anchor,f)).join(' ');
+ }else{
+   const pair=({'cpi':[2,3],ppi:[1,2],'import-prices':[1,2],eci:[1,2],production:[1,3],outlays:[1,2]})[r.slug];
+   if(pair)detail=compare(...pair);
+ }
+ return [headline,detail.trim()].filter(Boolean).join(' ');
+}
+function trend(s,p,f,n){
+ if(s.short==='difference'&&!isAverageLevel(s,f)){
+   const delta=change(s.values,p,f,n,'difference');
+   return delta===null?null:delta/n;
+ }
+ if(s.short==='level'||isAverageLevel(s,f)){
+   const vs=windowDates(p,n,f,'').map(t=>s.values[t]);
+   return vs.every(Number.isFinite)?vs.reduce((a,b)=>a+b,0)/n:null;
+ }
+ return change(s.values,p,f,n,'annualized');
+}
+function isAverageLevel(s,f){return f==='weekly'||(s.short==='difference'&&/^(%|percent|hours)$/i.test(s.unit))}
+function trendUnit(s,f){if(isAverageLevel(s,f)||s.short==='level')return s.unit+' avg.';return s.short==='difference'?unit(s,'difference')+' / period':s.short==='level'?s.unit:'% annualized'}
+function noteText(note){return Array.isArray(note)?note.join(' '):typeof note==='string'?note:''}
+async function start(){
+ const config=document.body.dataset,indexUrl=config.indexUrl||'#index';
+ el('indexLink').href=indexUrl;
+ const files=config.files?config.files.split(','):Object.keys(groups);
+ const loaded=await Promise.allSettled(files.map(async file=>{
+   if(!Object.hasOwn(groups,file))throw Error('Unknown data group');
+   const response=await fetch(file+'.json');if(!response.ok)throw Error(file);
+   const data=await response.json();
+   if(data.length!==groups[file].length)throw Error('Unexpected report count in '+file);
+   return data.map((r,i)=>({...r,slug:groups[file][i][0],category:groups[file][i][1]}));
+ }));
+ const items=loaded.flatMap(x=>x.status==='fulfilled'?x.value:[]);
+ const missing=files.filter((f,i)=>loaded[i].status==='rejected');
+ el('loadStatus').hidden=!missing.length;
+ if(missing.length)el('loadStatus').textContent='Report data unavailable for '+missing.join(', ')+'.';
+ const reports=new Map(items.map(r=>[r.slug,r]));
+ for(const r of items)el('report').add(new Option(r.title,r.slug));
+ for(const category of ['Prices','Labor market','Spending and income','Housing','Output and trade']){
+   const matches=items.filter(r=>r.category===category);if(!matches.length)continue;
+   const section=document.createElement('section'),heading=document.createElement('h2'),list=document.createElement('ul');
+   heading.textContent=category;list.className='reportList';
+   for(const r of matches){
+     const li=document.createElement('li'),a=document.createElement('a'),date=document.createElement('span');
+     a.href='#report='+r.slug;a.textContent=r.title;date.className='dates';date.textContent=r.agency+' · released '+r.released;
+     li.append(a,date);list.append(li);
+   }
+   section.append(heading,list);el('directory').append(section);
+ }
+ let r;
+ function route(){
+   const params=new URLSearchParams(location.hash.slice(1));
+   const id=params.get('report')||((!location.hash||location.hash==='#')?config.defaultReport:'');
+   r=reports.get(id);
+   el('indexView').hidden=!!r;el('reportView').hidden=!r;
+   el('crumb').textContent=r?' / '+r.title:'';
+   document.title=(r?r.title:'Release index')+' · U.S. Economic Chartbook';
+   if(!r)return;
+   el('report').value=r.slug;el('title').textContent=r.title;
+   const link=document.createElement('a');link.href=r.source;link.textContent=r.agency;
+   el('source').replaceChildren(link,' · released '+r.released+' · through '+displayPeriod(r.period,r.frequency)+(r.stage?' · '+r.stage:''));
+   const series=el('measure');series.replaceChildren();r.series.forEach((s,i)=>series.add(new Option(s.label,i)));
+   const p=el('period');p.replaceChildren();const f=r.frequency;
+   el('periodLabel').textContent=r.slug==='claims'?'Initial claims reference week':'Observation period';
+   const first=r.series.map(s=>Object.keys(s.values).sort()[0]).sort()[0];
+   for(let t=r.period;t>=first;t=shift(t,-1,f))p.add(new Option(displayPeriod(t,f),t));
+   if(params.has('period')&&Array.from(p.options).some(x=>x.value===params.get('period')))p.value=params.get('period');
+   if(params.has('measure')&&series.options[Number(params.get('measure'))])series.value=params.get('measure');
+   el('years').value=['homes','construction'].includes(r.slug)?'30':['employment','jolts','claims','eci'].includes(r.slug)?'10':'20';
+   if(['2','5','10','20','30'].includes(params.get('years')))el('years').value=params.get('years');
+   render();
+ }
+ function render(){
+   if(!r)return;
+   const selected=Number(el('measure').value),s=r.series[selected],f=r.frequency;
+   const anchor=el('period').value,end=refPeriod(s,r,anchor),years=Number(el('years').value);
+   const notes=[noteText(r.note||r.notes),noteText(s.note||s.notes)].filter(Boolean).join(' ');
+   el('notes').textContent=notes;el('reportNotes').hidden=!notes;
+   el('bottom').textContent=summary(r,anchor);
+   const periodLabel=displayPeriod(end,f),readouts=[];
+   for(const [mode,isLong] of [['level',false],[s.short,false],[s.long,true]]){
+     const definition=modeLabel(mode,f)+' · '+unit(s,mode)+' · '+basis(s,isLong);
+     if(readouts.some(node=>node.dataset.definition===definition))continue;
+     const value=mode==='level'?s.values[end]:metric(s,end,f,isLong);
+     const suffix=unit(s,mode),display=Number.isFinite(value)?(suffix==='%'?value.toFixed(1)+'%':format(value)+' '+suffix):'Unavailable';
+     const node=ChartInspect.headline(s.label+' · '+modeLabel(mode,f),display,periodLabel,definition,r.released,end===r.period?r.stage||'':'');
+     node.dataset.definition=definition;readouts.push(node);
+   }
+   el('status').replaceChildren(...readouts);
+   for(const [isLong,canvas,title] of [[false,'bars','btitle'],[true,'long','ltitle']]){
+     const mode=isLong?s.long:s.short,perYear=f==='weekly'?52:f==='quarterly'?4:12;
+     const first=Object.keys(isLong&&s.annualValues?s.annualValues:s.values).sort()[0];
+     const dates=windowDates(end,perYear*(isLong?years:2),f,first);
+     const definition=modeLabel(mode,f)+' · '+unit(s,mode)+' · '+basis(s,isLong);
+     el(title).textContent=s.label+' · '+definition;
+     chart(el(canvas),dates.map(t=>metric(s,t,f,isLong)),dates.map(t=>displayPeriod(t,f)),!isLong,{name:s.label,unit:definition,vintage:r.released});
+   }
+   const windows=f==='weekly'?[13,26,52]:f==='quarterly'?[1,2,4]:[3,6,12];
+   const horizons=['3m','6m','1y'];
+   const sharedUnit=values=>new Set(values).size===1?values[0]:'';
+   const levelUnit=sharedUnit(r.series.map(item=>item.unit));
+   const trendLabel=sharedUnit(r.series.map(item=>trendUnit(item,f)));
+   el('tableTitle').textContent='Observations and comparisons · '+displayPeriod(anchor,f);
+   const cols=[['Series'],['Reference period'],['Published level',levelUnit||'Units by series'],['Short change or level'],
+     ...horizons.map(h=>[h+' trend',trendLabel||'Units by series']),['Long change or level']];
+   el('columns').replaceChildren();
+   const head=el('columns').insertRow();
+   function sublabel(node,label){
+     if(!label)return;
+     const small=document.createElement('small');
+     small.className='table-unit';small.textContent=label;node.append(small);
+   }
+   for(const [label,detail] of cols){
+     const th=document.createElement('th');th.scope='col';th.textContent=label;
+     sublabel(th,detail);head.append(th);
+   }
+   el('rows').replaceChildren();
+   for(const item of r.series){
+     const t=refPeriod(item,r,anchor),tr=el('rows').insertRow();
+     const trends=windows.map(n=>trend(item,t,f,n));
+     const [short,medium,long]=trends;
+     let direction='';
+     if(trends.every(Number.isFinite)){
+       if(short>medium&&medium>long)direction='Accelerating';
+       if(short<medium&&medium<long)direction='Decelerating';
+     }
+     const cell=(v,u='')=>Number.isFinite(v)?(format(v)+' '+u).trim():'—';
+     const cells=[item.label+' · '+item.basis,displayPeriod(t,f),cell(item.values[t]),cell(metric(item,t,f,false),unit(item,item.short)),
+       ...trends.map(v=>cell(v)),cell(metric(item,t,f,true),unit(item,item.long)+' · '+basis(item,true))];
+     cells.forEach((value,i)=>{
+       const td=tr.insertCell();td.textContent=value;
+       if(i===0){
+         if(!levelUnit)sublabel(td,'Level · '+item.unit);
+         if(!trendLabel)sublabel(td,'Trend · '+trendUnit(item,f));
+       }
+       if(i>=4&&i<=6&&direction){td.dataset.trend=direction;td.title=direction;td.setAttribute('aria-label',value+' · '+direction)}
+     });
+   }
+ }
+ function update(){const q=new URLSearchParams({report:r.slug,measure:el('measure').value,period:el('period').value,years:el('years').value});history.replaceState(null,'','#'+q);render()}
+ el('report').onchange=()=>{location.hash='report='+el('report').value};
+ for(const id of ['measure','period','years'])el(id).onchange=update;
+ window.addEventListener('hashchange',route);window.addEventListener('resize',render);route();
+}
+start().catch(()=>{el('loadStatus').hidden=false;el('loadStatus').textContent='The report could not load. Please reload the page.'});

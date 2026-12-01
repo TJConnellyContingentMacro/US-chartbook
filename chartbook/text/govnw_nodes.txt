@@ -1,3 +1,0 @@
-\node[label={[yshift=0cm, align=left]0:{\scriptsize -7.6\%}}, circle, green!80!blue, fill, inner sep=1.0pt] at (axis cs:2022-07-01, -7.580671009169997) {};
-\node[label={[yshift=0cm, align=left]0:{\scriptsize 2022\\ \scriptsize Q3: \\ \scriptsize 8.4\%}}, circle, blue!90!black, fill, inner sep=1.0pt] at (axis cs:2022-07-01, 8.391123571543822) {};
-\node[label={[yshift=0cm, align=left]0:{\scriptsize -16.0\%}}, circle, orange!80!white, fill, inner sep=1.0pt] at (axis cs:2022-07-01, -15.97179458071382) {};

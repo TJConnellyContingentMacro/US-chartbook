@@ -1,1 +1,0 @@
-\node[label={[yshift=0.35cm, align=left]0:{\scriptsize Oct\\ \scriptsize 2022: \\ \scriptsize 9.8\%}}, circle, purple!90!black, fill, inner sep=1.1pt] at (axis cs:2022-10-01, 9.7780510985632) {};\node[label={[yshift=0cm, align=left]0:{\scriptsize -3.4\%}}, circle, blue!35!cyan, fill, inner sep=1.1pt] at (axis cs:2022-10-01, -3.377914771682211) {};

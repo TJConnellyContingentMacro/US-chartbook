@@ -1,3 +1,0 @@
-\node[label={[yshift=0cm, align=left]0:{\scriptsize 1,366}}, circle, blue!80!cyan, fill, inner sep=1.0pt] at (axis cs:2022-10-01, 1366.30416274) {};
-\node[label={[yshift=0cm, align=left]0:{\scriptsize 1,012}}, circle, black!35!white, fill, inner sep=1.0pt] at (axis cs:2022-10-01, 1011.76002268) {};
-\node[label={[yshift=0cm, align=left]0:{\scriptsize 1,503}}, circle, green!90!black, fill, inner sep=1.0pt] at (axis cs:2022-10-01, 1502.64524889) {};
