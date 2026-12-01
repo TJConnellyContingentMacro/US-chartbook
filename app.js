@@ -205,6 +205,7 @@ async function start(){
    el('indexView').hidden=!!r;el('reportView').hidden=!r;
    el('crumb').textContent=r?' / '+r.title:'';
    document.title=(r?r.title:'Release index')+' · U.S. Economic Chartbook';
+   el('basket').hidden=id!=='cpi';
    if(!r)return;
    const current=r;
    el('componentInfo').hidden=!componentNotes[id];
@@ -273,7 +274,7 @@ async function start(){
    el('tableTitle').textContent='Observations and comparisons · '+displayPeriod(anchor,f);
    const cols=[['Series'],['Reference period'],['Published level',levelUnit||'Units by series'],['Short change or level'],
      ...horizons.map(h=>[h+' trend',trendLabel||'Units by series']),['Long change or level']];
-   if(weighted)cols.push([r.slug==='cpi'||r.slug==='production'?'Relative importance':'Share of total',r.slug==='cpi'?'% · Dec 2025':'% · '+anchor]);
+   if(weighted)cols.push([r.slug==='cpi'?'Basket weight':r.slug==='production'?'Relative importance':'Share of total',r.slug==='cpi'?'% · Dec 2025':'% · '+anchor]);
    el('columns').replaceChildren();
    const head=el('columns').insertRow();
    function sublabel(node,label){
@@ -286,9 +287,24 @@ async function start(){
      sublabel(th,detail);head.append(th);
    }
    el('rows').replaceChildren();
-   for(const item of detail){
+   const aggregateCodes=new Set(['44X72','44000','44Y72','44Z72','44W72','control']);
+   const retail=r.slug==='retail'&&!!r.detail;
+   const sales=item=>Number.isFinite(item.values[anchor])?item.values[anchor]:-Infinity;
+   const ranked=retail?[...detail].sort((a,b)=>
+     Number(aggregateCodes.has(a.code))-Number(aggregateCodes.has(b.code))||
+     sales(b)-sales(a)||a.label.localeCompare(b.label)):detail;
+   let lastGroup='';
+   if(r.slug==='cpi'&&weighted)head.cells[0].after(head.lastElementChild);
+   for(const item of ranked){
      const query=el('componentFilter').value.trim().toLowerCase();
      if(query&&!(item.label+' '+(item.code||'')+' '+item.basis).toLowerCase().includes(query))continue;
+     if(retail){
+       const group=aggregateCodes.has(item.code)?'Totals and overlapping aggregates':'Components by sales · largest first';
+       if(lastGroup!==group){
+         const heading=el('rows').insertRow();heading.className='retailGroup';
+         const th=document.createElement('th');th.colSpan=cols.length;th.textContent=group;heading.append(th);lastGroup=group;
+       }
+     }
      const t=refPeriod(item,r,anchor),tr=el('rows').insertRow();
      const trends=windows.map(n=>trend(item,t,f,n));
      const [short,medium,long]=trends;
@@ -320,9 +336,20 @@ async function start(){
        }
        if(i>=4&&i<=6&&direction){td.dataset.trend=direction;td.title=direction;td.setAttribute('aria-label',value+' · '+direction)}
      });
+     if(r.slug==='cpi'&&weighted)tr.cells[0].after(tr.lastElementChild);
    }
  }
  function update(){const q=new URLSearchParams({report:r.slug,measure:el('measure').value,period:el('period').value,years:el('years').value});history.replaceState(null,'','#'+q);render()}
+ el('basket').addEventListener('click',async event=>{
+   const button=event.target.closest('button[data-series]');
+   if(!button||r?.slug!=='cpi')return;
+   await loading.get('cpi')?.catch(()=>{});
+   if(r?.slug!=='cpi')return;
+   const index=r.detail?.findIndex(item=>item.code===button.dataset.series)??-1;
+   if(index<0)return;
+   el('measure').value=r.series.length+index;
+   update();el('btitle').scrollIntoView({block:'center'});
+ });
  el('componentFilter').oninput=render;
  el('report').onchange=()=>{location.hash='report='+el('report').value};
  for(const id of ['measure','period','years'])el(id).onchange=update;

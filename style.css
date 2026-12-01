@@ -3,3 +3,16 @@
 .table-unit{display:block;font-size:.78rem;font-weight:400;line-height:1.3;margin-top:.15rem;text-transform:none;letter-spacing:normal}
 td[data-trend="Accelerating"]{background:#d9efde;color:#17532b}
 td[data-trend="Decelerating"]{background:#f8dedc;color:#812a28}
+
+#basket{max-width:48rem}
+#basket details{border:0;border-radius:0;padding:0;margin:0;box-shadow:none}
+#basket summary,.basketLeaf{display:flex;align-items:baseline;gap:.5rem;padding:.42rem .35rem;border-bottom:1px solid #dbe2e3}
+#basket summary{list-style:none}
+#basket summary::-webkit-details-marker{display:none}
+#basket summary::before{content:'▸';color:#075c64}
+#basket details[open]>summary::before{content:'▾'}
+#basket strong{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.basketBranch{margin-left:clamp(.4rem,1.6vw,1rem);border-left:1px solid #dbe2e3;padding-left:.4rem}
+.basketChart{font:inherit;font-size:.85rem;color:#075c64;background:white;border:1px solid #adc4c6;border-radius:3px;margin:.3rem;padding:.1rem .6rem;cursor:pointer}
+#basket .basketSpecial{margin-top:.8rem}
+#rows .retailGroup th{text-align:left;background:#e5eeef}
