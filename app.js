@@ -190,6 +190,7 @@ async function start(){
    section.append(heading,list);el('directory').append(section);
  }
  let r;
+ const additions=new Map();
  const componentNotes={
    cpi:'BLS CPI-U relative importance, December 2025 (% of all items). SA and NSA versions share a weight. Some historical series have no published match.',
    production:'Federal Reserve G.17 relative importance (% of industrial production) for the selected month. Market and industry groups overlap.',
@@ -217,6 +218,21 @@ async function start(){
    el('basket').hidden=id!=='cpi';
    if(!r)return;
    const current=r;
+   const hasTables=['employment','gdp'].includes(r.slug);
+   let supplementStatus='';
+   if(hasTables){
+     if(!additions.has(id))additions.set(id,Promise.all([import('./release-tables.js'),fetch(id+'-detail.json').then(res=>{if(!res.ok)throw Error('Missing snapshot');return res.json()})]));
+     try{
+       const [module,data]=await additions.get(id);
+       if(current!==r)return;
+       if((data.releaseDate||data.published)!==r.released)throw Error('Release mismatch');
+       r.tables={module,data};
+     }catch{
+       if(current!==r)return;
+       additions.delete(id);r.tables=null;supplementStatus='Detailed tables are unavailable for this release.';
+     }
+   }
+   r.supplementStatus=supplementStatus;
    el('componentInfo').hidden=!componentNotes[id];
    el('filterBox').hidden=!componentNotes[id];el('componentFilter').value='';
    if(componentNotes[id]){
@@ -251,7 +267,7 @@ async function start(){
    if(!r)return;
    const selected=Number(el('measure').value),s=([...r.series,...(r.detail||[])])[selected],f=r.frequency;
    const anchor=el('period').value,end=refPeriod(s,r,anchor),years=Number(el('years').value);
-   const notes=[noteText(r.note||r.notes),noteText(s.note||s.notes)].filter(Boolean).join(' ');
+   const notes=[r.supplementStatus,noteText(r.note||r.notes),noteText(s.note||s.notes)].filter(Boolean).join(' ');
    el('notes').textContent=notes;el('reportNotes').hidden=!notes;
    el('bottom').textContent=summary(r,anchor);
    const periodLabel=displayPeriod(end,f),readouts=[];
@@ -271,6 +287,14 @@ async function start(){
      const definition=modeLabel(mode,f)+' · '+unit(s,mode)+' · '+basis(s,isLong);
      el(title).textContent=s.label+' · '+definition;
      chart(el(canvas),dates.map(t=>metric(s,t,f,isLong)),dates.map(t=>displayPeriod(t,f)),!isLong,{name:s.label,unit:definition,vintage:r.released});
+   }
+   const ordinaryTable=el('rows').closest('section');
+   let reportTables=el('supplementTables');
+   if(!reportTables){reportTables=document.createElement('div');reportTables.id='supplementTables';ordinaryTable.after(reportTables)}
+   ordinaryTable.hidden=Boolean(r.tables);reportTables.replaceChildren();
+   if(r.tables){
+     r.tables.module.render(reportTables,r.slug,r.tables.data,anchor);
+     return;
    }
    const windows=f==='weekly'?[13,26,52]:f==='quarterly'?[1,2,4]:[3,6,12];
    const horizons=['3m','6m','1y'];
