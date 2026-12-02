@@ -221,11 +221,12 @@ async function start(){
    const hasTables=['employment','gdp'].includes(r.slug);
    let supplementStatus='';
    if(hasTables){
-     if(!additions.has(id))additions.set(id,Promise.all([import('./release-tables.js?v=a9c5400'),fetch(id+'-detail.json?v=a9c5400').then(res=>{if(!res.ok)throw Error('Missing snapshot');return res.json()})]));
+     if(!additions.has(id))additions.set(id,Promise.all([import('./release-tables.js?v=a9c5400'),fetch(id+'-detail.json?v='+encodeURIComponent(r.snapshotId||r.released),{cache:'no-cache'}).then(res=>{if(!res.ok)throw Error('Missing snapshot');return res.json()})]));
      try{
        const [module,data]=await additions.get(id);
        if(current!==r)return;
        if((data.releaseDate||data.published)!==r.released)throw Error('Release mismatch');
+       if(id==='employment'&&(data.period!==r.period||data.source!==r.source||(r.snapshotId&&data.snapshotId!==r.snapshotId)))throw Error('Employment snapshot mismatch');
        r.tables={module,data};
      }catch{
        if(current!==r)return;
@@ -241,12 +242,30 @@ async function start(){
      try{
        const detail=await loading.get(id);
        if(current!==r)return;
-       r.detail=detail;
+       if(id==='employment'){
+         const d=r.tables?.data;
+         if(!d)throw Error('Matching employment detail unavailable');
+         const definitions=new Map(detail.map(row=>[row.code,row]));
+         const components=[];
+         function add(code,label,unit,basis,short,long,denom=null){
+           if(components.some(row=>row.code===code))return;
+           const values=d.data[code];
+           if(!values||!Object.keys(values).length)throw Error('Missing employment history');
+           components.push({code,label,unit,basis,short,long,denom,...definitions.get(code),values});
+         }
+         for(const row of d.pay)add(row.id,row.label,row.unit,row.basis,'difference','yoy','CES0000000001');
+         for(const row of d.house)add(row.id,row.label,row.unit,row.basis,row.unit==='%'?'difference':'percent',row.unit==='%'?'level':'yoy');
+         for(const row of d.industries){
+           add(row.hourly,row.label+' hourly earnings','dollars per hour','SA','percent','yoy');
+           add(row.weeklyHours,row.label+' workweek','hours','SA','difference','level');
+         }
+         r.detail=components;
+       }else r.detail=detail;
        const source=document.createElement('a');source.href=weightSources[id]||r.source;source.textContent='Source';
        el('componentInfo').replaceChildren(componentNotes[id]+' ',source);
      }catch{
        if(current!==r)return;
-       loading.delete(id);el('componentInfo').textContent='Component data could not load. Showing summary series.';
+       loading.delete(id);r.detail=null;el('componentInfo').textContent='Component data could not load. Showing summary series.';
      }
    }
    el('report').value=r.slug;el('title').textContent=r.title;
