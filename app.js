@@ -216,6 +216,7 @@ async function start(){
    el('crumb').textContent=r?' / '+r.title:'';
    document.title=(r?r.title:'Release index')+' · U.S. Economic Chartbook';
    el('basket').hidden=id!=='cpi';
+   el('cpiTrends').hidden=true;
    if(!r)return;
    const current=r;
    const hasTables=['employment','gdp'].includes(r.slug);
@@ -286,6 +287,10 @@ async function start(){
    if(!r)return;
    const selected=Number(el('measure').value),s=([...r.series,...(r.detail||[])])[selected],f=r.frequency;
    const anchor=el('period').value,end=refPeriod(s,r,anchor),years=Number(el('years').value);
+   if(r.slug==='cpi'&&r.detail&&window.CpiTrends){
+     const root=el('cpiTrends');root.hidden=false;
+     window.CpiTrends.mount(root,{report:r,period:anchor,series:s,years});
+   }
    const notes=[r.supplementStatus,noteText(r.note||r.notes),noteText(s.note||s.notes)].filter(Boolean).join(' ');
    el('notes').textContent=notes;el('reportNotes').hidden=!notes;
    el('bottom').textContent=summary(r,anchor);
