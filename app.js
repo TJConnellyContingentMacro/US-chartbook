@@ -167,7 +167,7 @@ async function start(){
  const files=config.files?config.files.split(','):Object.keys(groups);
  const loaded=await Promise.allSettled(files.map(async file=>{
    if(!Object.hasOwn(groups,file))throw Error('Unknown data group');
-   const response=await fetch(file+'.json');if(!response.ok)throw Error(file);
+   const response=await fetch(file+'.json',file==='labor'?{cache:'no-cache'}:{});if(!response.ok)throw Error(file);
    const data=await response.json();
    if(data.length!==groups[file].length)throw Error('Unexpected report count in '+file);
    return data.map((r,i)=>({...r,slug:groups[file][i][0],category:groups[file][i][1]}));
