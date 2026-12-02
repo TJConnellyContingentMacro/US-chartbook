@@ -221,7 +221,7 @@ async function start(){
    const hasTables=['employment','gdp'].includes(r.slug);
    let supplementStatus='';
    if(hasTables){
-     if(!additions.has(id))additions.set(id,Promise.all([import('./release-tables.js'),fetch(id+'-detail.json').then(res=>{if(!res.ok)throw Error('Missing snapshot');return res.json()})]));
+     if(!additions.has(id))additions.set(id,Promise.all([import('./release-tables.js?v=a9c5400'),fetch(id+'-detail.json?v=a9c5400').then(res=>{if(!res.ok)throw Error('Missing snapshot');return res.json()})]));
      try{
        const [module,data]=await additions.get(id);
        if(current!==r)return;
