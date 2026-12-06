@@ -45,10 +45,14 @@ function bindOfficialGdpGrowth(r,data){
  if(data.published!==r.released || !Array.isArray(q)||!Array.isArray(v)||q.length!==v.length||q.at(-1)!==r.period||!Number.isFinite(v.at(-1))||q.some((key,i)=>!/^\d{4}-(01|04|07|10)$/.test(key)||(i>0&&key<=q[i-1])))throw Error('GDP published growth vintage or quarter mismatch');
  r.series[0].officialShortGrowth=new Map(q.flatMap((p,i)=>Number.isFinite(v[i])?[[p,v[i]]]:[]));
 }
-const cpsControlBreaks=['2025-01','2026-01'];
+// BLS CPS annual population-control archive (2011–2026 verified):
+// https://www.bls.gov/cps/documentation.htm#pop
+// Exact release-vintage bridges are not adjustments to these revised series.
+const cpsControlBreaks=Array.from({length:16},(_,i)=>(2011+i)+'-01');
 function cpsCross(p,prior){return cpsControlBreaks.some(b=>prior<b&&b<=p);}
 const cpsHeadlineLabels=new Set(['Unemployment rate (U-3)','Household employment','Labor force participation rate']);
-const cpsComparabilityNote='BLS population-control updates create breaks in household survey data. Changes crossing January 2025 or January 2026 are not shown. Published levels are retained, and level averages may span a break. Earlier control changes are not flagged.';
+const cpsComparabilityNote='Household survey: changes that cross BLS population-control breaks in January 2011–2026 are not shown. Long charts for household measures show published levels. Level averages may mix population bases. Net changes over several months use calendar endpoints and do not fill missing observations. Earlier breaks are not flagged.';
+const cpsMissingNote='BLS did not collect the household survey in October 2025 during the federal shutdown. October levels and November one-month changes are unavailable; September to November is a two-month comparison.';
 function metric(s,p,f,long){
  if(!long&&s.officialShortGrowth)return s.officialShortGrowth.get(p)??null;
  const mode=long?s.long:s.short;
@@ -238,7 +242,7 @@ async function start(){
    if(id==='employment')r.series.forEach(s=>{if(cpsHeadlineLabels.has(s.label))s.cps=true;});
    if(id==='gdp')r.series[0].officialShortGrowth=new Map();
    if(hasTables){
-     if(!additions.has(id))additions.set(id,Promise.all([import('./release-tables.js?v=cps-controls-20261206'),fetch(id+'-detail.json?v='+encodeURIComponent(r.snapshotId||r.released),{cache:'no-cache'}).then(res=>{if(!res.ok)throw Error('Missing snapshot');return res.json()})]));
+     if(!additions.has(id))additions.set(id,Promise.all([import('./release-tables.js?v=cps-history-20261206'),fetch(id+'-detail.json?v='+encodeURIComponent(r.snapshotId||r.released),{cache:'no-cache'}).then(res=>{if(!res.ok)throw Error('Missing snapshot');return res.json()})]));
      try{
        const [module,data]=await additions.get(id);
        if(current!==r)return;
@@ -269,10 +273,10 @@ async function start(){
            if(components.some(row=>row.code===code))return;
            const values=d.data[code];
            if(!values||!Object.keys(values).length)throw Error('Missing employment history');
-           components.push({code,label,unit,basis,short,long,denom,...definitions.get(code),values,cps});
+           components.push({code,label,unit,basis,short,long,denom,...definitions.get(code),...(cps?{long:'level'}:{}),values,cps});
          }
          for(const row of d.pay)add(row.id,row.label,row.unit,row.basis,'difference','yoy','CES0000000001');
-         for(const row of d.house)add(row.id,row.label,row.unit,row.basis,row.unit==='%'?'difference':'percent',row.unit==='%'?'level':'yoy',null,true);
+         for(const row of d.house)add(row.id,row.label,row.unit,row.basis,row.unit==='%'?'difference':'percent','level',null,true);
          for(const row of d.industries){
            add(row.hourly,row.label+' hourly earnings','dollars per hour','SA','percent','yoy');
            add(row.weeklyHours,row.label+' workweek','hours','SA','difference','level');
@@ -308,7 +312,7 @@ async function start(){
      const root=el('cpiTrends');root.hidden=false;
      window.CpiTrends.mount(root,{report:r,period:anchor,series:s,years});
    }
-   const notes=[r.supplementStatus,noteText(r.note||r.notes),noteText(s.note||s.notes),r.slug==='employment'?cpsComparabilityNote:'',r.slug==='employment'&&cpsControlBreaks.includes(anchor)?'This month starts a new population-control basis. Do not infer a December-to-January change from the levels.':''].filter(Boolean).join(' ');
+   const notes=[r.supplementStatus,noteText(r.note||r.notes),noteText(s.note||s.notes),r.slug==='employment'?cpsComparabilityNote:'',r.slug==='employment'&&cpsControlBreaks.includes(anchor)?'This month starts a new population-control basis. Do not infer a December-to-January household change from the levels.':'',r.slug==='employment'&&['2025-10','2025-11'].includes(anchor)?cpsMissingNote:''].filter(Boolean).join(' ');
    el('notes').textContent=notes;el('reportNotes').hidden=!notes;
    el('bottom').textContent=summary(r,anchor);
    const periodLabel=displayPeriod(end,f),readouts=[];

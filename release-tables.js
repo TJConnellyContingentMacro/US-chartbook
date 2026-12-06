@@ -32,7 +32,7 @@ function employment(parent,d,p,crossesCpsBreak){
    element(parent.lastElementChild,'p','Revisions to prior monthly gains, thousands of jobs · '+parts.join(' · '));
  }
  const household=d.house.map(s=>{const v=d.data[s.id]||{};const m=crossesCpsBreak(p,month(p,-1))?null:delta(v,p);return [s.label+' · '+s.unit+' · '+s.basis,fmt(v[p]),pp(m)+(s.unit==='%'&&Number.isFinite(m)?' pp':''),...[3,6,12].map(n=>{const values=Array.from({length:n},(_,i)=>v[month(p,-i)]);return values.every(Number.isFinite)?fmt(values.reduce((a,b)=>a+b,0)/n):'—'})]});
- table(parent,'Unemployment and the labor force','Household survey · '+p+' · Moving averages use published levels or rates and may span a break. Monthly changes crossing the January 2025 or January 2026 BLS population-control updates are not shown. Earlier breaks are not flagged. Missing calendar months leave gaps.',['Measure','Level','Monthly change','3m average','6m average','12m average'],household);
+ table(parent,'Unemployment and the labor force','Household survey · '+p+' · BLS population-control breaks are flagged for January 2011–2026. Monthly changes crossing these breaks are not shown. Moving averages use published levels or rates and may span a break. Missing months leave gaps.',['Measure','Level','Monthly change','3m average','6m average','12m average'],household);
  const industry=d.industries.map(s=>{
    const calc=(id,decimal)=>{const v=d.data[id]||{};return [Number.isFinite(v[p])?v[p].toFixed(decimal):'—',...[1,3,6,12].map(n=>pp(growth(v,p,n)))]};
    return [s.label,...calc(s.hourly,2),...calc(s.weeklyHours,1)];
