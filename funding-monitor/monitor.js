@@ -4,6 +4,76 @@ const colors = ['#047271','#693da0','#a1481c'];
 const pairs = [['SOFR','IORB','SOFR − IORB'], ['EFFR','IORB','EFFR − IORB'], ['TGCRRATE','IORB','TGCR − IORB'], ['SOFR','EFFR','SOFR − EFFR']];
 let data;
 let generation;
+let repoResults;
+const repoSource='https://www.newyorkfed.org/markets/desk-operations/repo';
+const repoSlots={'08:15':'am','13:30':'pm'};
+const finiteAward=(x)=>Number.isFinite(x)&&x>=0;
+function etDate(now=new Date()){
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+}
+function usd(v){
+  if(!finiteAward(v)) return 'Not published';
+  return v===0?'$0':v<1e9?'$'+Number((v/1e6).toFixed(3))+'M':'$'+(v/1e9).toFixed(3)+'B';
+}
+function parseRepo(raw,today){
+  if(!Array.isArray(raw?.repo?.operations))throw new Error('Invalid repo results');
+  const byId=new Map();
+  for(const o of raw.repo.operations){
+    if(!o||o.auctionStatus!=='Results'||o.operationType!=='Repo'||o.term!=='Overnight'||
+      o.operationMethod!=='Full Allotment'||o.settlementType!=='Same Day'||
+      !/^\d{4}-\d{2}-\d{2}$/.test(o.operationDate)||o.operationDate>today||
+      typeof o.operationId!=='string'||!repoSlots[o.releaseTime]||
+      /exercise|test|contingenc/i.test(o.note||'')||!finiteAward(o.totalAmtAccepted))continue;
+    const old=byId.get(o.operationId);
+    if(!old||(o.lastUpdated||'')>=(old.lastUpdated||''))byId.set(o.operationId,o);
+  }
+  const days=new Map();
+  for(const o of byId.values()){
+    const slot=repoSlots[o.releaseTime];
+    const rec=days.get(o.operationDate)||{};
+    // If multiple distinct result IDs claim one regular slot, do not double-count.
+    if(rec[slot]!==undefined){rec[slot]=null;days.set(o.operationDate,rec);continue;}
+    const mbs=Array.isArray(o.details)?o.details.filter(x=>x?.securityType==='Mortgage-Backed'):[];
+    const v=mbs?.length===1&&finiteAward(mbs[0].amtAccepted)&&mbs[0].amtAccepted<=o.totalAmtAccepted?mbs[0].amtAccepted:null;
+    rec[slot]={total:o.totalAmtAccepted,mbs:v};
+    days.set(o.operationDate,rec);
+  }
+  return days;
+}
+function showRepo(days,today,retained=false){
+  const weekday=new Date(today+'T00:00:00Z').getUTCDay();
+  const dates=[...days.keys()].filter(d=>d<=today&&Object.values(days.get(d)).some(Boolean)).sort();
+  const latest=dates.at(-1);
+  const day=(weekday===0||weekday===6)?latest:today;
+  const r=days.get(day)||{};
+  const blocks=[r.am,r.pm].filter(Boolean);
+  const complete=blocks.length===2;
+  const dateNote=dateFmt(day);
+  const slotCard=(label,b)=>card(label,usd(b?.total),dateNote+(b?' · MBS category: '+(b.mbs===null?'not reported':usd(b.mbs)):' · No verified regular-slot result'),repoSource);
+  let desc=complete?'Both scheduled results published':blocks.length?'Partial · '+blocks.length+' of 2 scheduled results published':'No same-day regular-slot result published';
+  if(latest && latest!==day) {
+    const prior=Object.values(days.get(latest)).filter(Boolean);
+    desc+=' · Last verified '+dateFmt(latest)+': '+usd(prior.reduce((sum,b)=>sum+b.total,0))+(prior.length===2?'':' (partial)');
+  }
+  byId('repo-timing').textContent=(retained?'Direct refresh unavailable; last results retained. ':'')+desc+'.';
+  set('repo-live',[slotCard('AM award',r.am),slotCard('PM award',r.pm),
+    card('Published total',usd(blocks.length?blocks.reduce((sum,b)=>sum+b.total,0):null),
+      dateNote+' · '+(complete?'AM + PM':blocks.length?'Partial day':'Awaiting confirmed results'),repoSource)]);
+}
+async function updateRepo(){
+  const today=etDate();
+  try{
+    const r=await fetch('https://markets.newyorkfed.org/api/rp/repo/all/results/last/4.json',{cache:'no-store',signal:AbortSignal.timeout(5500)});
+    if(!r.ok)throw new Error('NY Fed repo unavailable');
+    const days=parseRepo(await r.json(),today);
+    if(!days.size)throw new Error('No qualifying NY Fed results');
+    repoResults=days;
+    showRepo(repoResults,today);
+  }catch(err){
+    if(repoResults)showRepo(repoResults,today,true);
+    else byId('repo-timing').textContent='Direct operation feed unavailable. See the daily published series below.';
+  }
+}
 let inFlight=false;
 const livePaths={SOFR:'secured/sofr', EFFR:'unsecured/effr', TGCRRATE:'secured/tgcr'};
 const byId = (id) => document.getElementById(id);
@@ -106,7 +176,7 @@ function render() {
 }
 async function updateDirect() {
   if(!data) return;
-  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const date=etDate();
   const replies=await Promise.allSettled(Object.entries(livePaths).map(async ([id,path])=>{
     const link='https://markets.newyorkfed.org/api/rates/'+path+'/last/5.json';
     const res=await fetch(link,{cache:'no-store',signal:AbortSignal.timeout(5500)});
@@ -137,6 +207,7 @@ async function updateDirect() {
 async function refresh() {
   if(inFlight)return;
   inFlight=true;
+  const directRepo=updateRepo();
   const node=byId('refresh');
   try {
     const result=await fetch(new URL('funding-data.json',location.href),{cache:'no-store'});
@@ -165,7 +236,7 @@ async function refresh() {
   } catch (err) {
     node.textContent=data?'Could not refresh the snapshot. Last loaded observations remain below.':'The snapshot could not be loaded. Source links and the reference guide remain available.';
     node.classList.add('error');
-  } finally {inFlight=false;}
+  } finally {await directRepo;inFlight=false;}
 }
 byId('window').addEventListener('change',()=>{if(data)draw();});
 refresh();
