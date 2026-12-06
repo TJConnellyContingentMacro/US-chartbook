@@ -20,7 +20,7 @@ function growth(v,p,n){
  const a=v[p],b=v[month(p,-n)];
  return Number.isFinite(a)&&b>0?(Math.pow(a/b,n===1?1:12/n)-1)*100:null;
 }
-function employment(parent,d,p){
+function employment(parent,d,p,crossesCpsBreak){
  const hh=['Measure','Level','Monthly change','3m avg. change','6m avg. change','12m avg. change'];
  function rows(list){return list.map(s=>{const v=d.data[s.id]||{};return [s.label+' · '+s.unit+' · '+s.basis,fmt(v[p]),pp(delta(v,p)),...[3,6,12].map(n=>pp(avgChange(v,p,n)))]})}
  const totals=d.pay.slice(0,2),sectors=d.pay.slice(2).filter(s=>!s.parent);
@@ -31,8 +31,8 @@ function employment(parent,d,p){
    const parts=d.revisions.map(x=>x.month+': '+fmt(x.previous)+' to '+fmt(x.revised)+' ('+pp(x.change)+')');
    element(parent.lastElementChild,'p','Revisions to prior monthly gains, thousands of jobs · '+parts.join(' · '));
  }
- const household=d.house.map(s=>{const v=d.data[s.id]||{};return [s.label+' · '+s.unit+' · '+s.basis,fmt(v[p]),pp(delta(v,p))+(s.unit==='%'&&Number.isFinite(delta(v,p))?' pp':''),...[3,6,12].map(n=>{const values=Array.from({length:n},(_,i)=>v[month(p,-i)]);return values.every(Number.isFinite)?fmt(values.reduce((a,b)=>a+b,0)/n):'—'})]});
- table(parent,'Unemployment and the labor force','Household survey · '+p+' · moving averages of published levels or rates. Missing calendar months leave gaps.',['Measure','Level','Monthly change','3m average','6m average','12m average'],household);
+ const household=d.house.map(s=>{const v=d.data[s.id]||{};const m=crossesCpsBreak(p,month(p,-1))?null:delta(v,p);return [s.label+' · '+s.unit+' · '+s.basis,fmt(v[p]),pp(m)+(s.unit==='%'&&Number.isFinite(m)?' pp':''),...[3,6,12].map(n=>{const values=Array.from({length:n},(_,i)=>v[month(p,-i)]);return values.every(Number.isFinite)?fmt(values.reduce((a,b)=>a+b,0)/n):'—'})]});
+ table(parent,'Unemployment and the labor force','Household survey · '+p+' · Moving averages use published levels or rates and may span a break. Monthly changes crossing the January 2025 or January 2026 BLS population-control updates are not shown. Earlier breaks are not flagged. Missing calendar months leave gaps.',['Measure','Level','Monthly change','3m average','6m average','12m average'],household);
  const industry=d.industries.map(s=>{
    const calc=(id,decimal)=>{const v=d.data[id]||{};return [Number.isFinite(v[p])?v[p].toFixed(decimal):'—',...[1,3,6,12].map(n=>pp(growth(v,p,n)))]};
    return [s.label,...calc(s.hourly,2),...calc(s.weeklyHours,1)];
@@ -68,7 +68,7 @@ function gdp(parent,d,p){
  table(parent,'Quarterly growth drivers','Largest positive and negative contributions among eight nonoverlapping components.',['Quarter','Largest positive contribution','Largest drag'],drivers,'');
 
 }
-export function render(parent,slug,detail,period){
- if(slug==='employment')employment(parent,detail,period);
+export function render(parent,slug,detail,period,crossesCpsBreak=()=>false){
+ if(slug==='employment')employment(parent,detail,period,crossesCpsBreak);
  if(slug==='gdp')gdp(parent,detail,period);
 }
