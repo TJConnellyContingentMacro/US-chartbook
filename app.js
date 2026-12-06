@@ -108,7 +108,7 @@ function summary(r,anchor){
    const idx=r.slug==='construction'?2:1,total=dv(0),component=dv(idx);
    if(Number.isFinite(total)&&Number.isFinite(component)){
      const residual=total-component;
-     if(r.slug==='construction')detail='Single-family starts accounted for '+magnitude(component)+' thousand units of the monthly change. Other housing units accounted for '+magnitude(residual)+' thousand.';
+     if(r.slug==='construction')detail='Compared with the prior month, the seasonally adjusted annualized pace changed by '+magnitude(component)+' thousand units for single-family starts and '+magnitude(residual)+' thousand for all other starts. These are changes in annualized rates, not counts of units started during the month.';
      else {
        const scale=/million/i.test(ss[0].unit)?1000:1;
        const units=scale===1000?'billion dollars':ss[0].unit;
