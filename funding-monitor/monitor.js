@@ -76,6 +76,42 @@ async function updateRepo(){
 }
 let inFlight=false;
 const livePaths={SOFR:'secured/sofr', EFFR:'unsecured/effr', TGCRRATE:'secured/tgcr'};
+const marketInfo={SOFR:['SOFR','sofr'],EFFR:['EFFR','effr'],TGCRRATE:['TGCR','tgcr']};
+const snapshotUnits={
+  SOFR:'%',EFFR:'%',TGCRRATE:'%',IORB:'%',RPONTTLD:'$bn',RPONMBSD:'$bn',RRPONTSYD:'$bn',
+  WRESBAL:'$tn',WTREGEN:'$tn',TLAACBW027SBOG:'$tn',GDP:'$tn SAAR'
+};
+function canonicalDay(date){
+  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+  const time=Date.parse(date+'T00:00:00Z');
+  return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===date;
+}
+function validateSnapshot(raw,now=new Date()){
+  const ts=raw?.generated_at;
+  if(typeof ts!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(ts)||
+    !canonicalDay(ts.slice(0,10))||!Number.isFinite(Date.parse(ts))||Date.parse(ts)>now.getTime()+300000)throw new Error('Invalid snapshot timestamp');
+  const safe={generated_at:ts,series:{}};
+  const today=etDate(now);
+  const src=raw.series;
+  if(!src||typeof src!=='object'||Array.isArray(src)||Object.keys(src).length!==Object.keys(snapshotUnits).length)throw new Error('Invalid snapshot series');
+  for(const [id,unit] of Object.entries(snapshotUnits)){
+    const s=Object.hasOwn(src,id)?src[id]:null;
+    if(!s||typeof s.name!=='string'||!s.name.trim()||typeof s.cadence!=='string'||!s.cadence.trim()||
+      s.unit!==unit||s.source!=='https://fred.stlouisfed.org/series/'+id||
+      !['ok','retained','unavailable'].includes(s.status)||!Array.isArray(s.observations)||s.observations.length>401||
+      (s.status==='unavailable')!==(s.observations.length===0))throw new Error('Invalid snapshot series '+id);
+    let previous='';
+    for(const row of s.observations){
+      if(!Array.isArray(row)||row.length!==2)throw new Error('Invalid observation row '+id);
+      const [date,v]=row;
+      if(!canonicalDay(date)||date<=previous||date>today||!Number.isFinite(v)||(unit!=='%'&&v<0))throw new Error('Invalid observation '+id);
+      previous=date;
+    }
+    // Promote only the published schema, not transient UI markers supplied by the payload.
+    safe.series[id]={name:s.name,unit:s.unit,cadence:s.cadence,source:s.source,status:s.status,observations:s.observations};
+  }
+  return safe;
+}
 const byId = (id) => document.getElementById(id);
 const dateFmt = (d) => d ? new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z')) : 'Unavailable';
 function el(tag, text, className) {
@@ -175,7 +211,7 @@ function render() {
   draw();
 }
 async function updateDirect() {
-  if(!data) return;
+  if(!data)data={series:{}};
   const date=etDate();
   const replies=await Promise.allSettled(Object.entries(livePaths).map(async ([id,path])=>{
     const link='https://markets.newyorkfed.org/api/rates/'+path+'/last/5.json';
@@ -183,14 +219,15 @@ async function updateDirect() {
     if(!res.ok) throw new Error('NY Fed unavailable');
     const raw=await res.json();
     if(!Array.isArray(raw.refRates)) throw new Error('unexpected NY Fed response');
-    return [id,raw.refRates.filter(o=>typeof o.effectiveDate==='string' && /^\d{4}-\d{2}-\d{2}$/.test(o.effectiveDate) && o.effectiveDate<=date && Number.isFinite(o.percentRate))];
+    return [id,raw.refRates.filter(o=>canonicalDay(o?.effectiveDate) && o.effectiveDate<=date && Number.isFinite(o.percentRate))];
   }));
   let renderNeeded=false;
   for(const reply of replies){
     if(reply.status!=='fulfilled') continue;
     const [id,rates]=reply.value;
-    const s=data.series[id];
-    if(!s||!rates.length)continue;
+    if(!rates.length)continue;
+    const [name,slug]=marketInfo[id];
+    const s=data.series[id]??=( {name,unit:'%',cadence:'Business daily, next morning',status:'unavailable',source:'https://www.newyorkfed.org/markets/reference-rates/'+slug,observations:[]} );
     const current=new Map(s.observations);
     const newest=rates.map(o=>o.effectiveDate).sort().at(-1);
     if(newest<(s.observations.at(-1)?.[0]||''))continue;
@@ -210,11 +247,10 @@ async function refresh() {
   const directRepo=updateRepo();
   const node=byId('refresh');
   try {
-    const result=await fetch(new URL('funding-data.json',location.href),{cache:'no-store'});
+    const result=await fetch(new URL('funding-data.json',location.href),{cache:'no-store',signal:AbortSignal.timeout(5500)});
     if(!result.ok) throw new Error('snapshot unavailable');
-    const next=await result.json();
-    if(!next.series||!next.generated_at) throw new Error('invalid snapshot');
-    if(!data || generation!==next.generated_at){
+    const next=validateSnapshot(await result.json());
+    if(!generation || Date.parse(next.generated_at)>Date.parse(generation)){
       if(data)for(const id of Object.keys(livePaths)){
         const previous=data.series[id];
         const incoming=next.series[id];
@@ -231,13 +267,16 @@ async function refresh() {
     const stamp=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',dateStyle:'medium',timeStyle:'short'}).format(new Date(data.generated_at));
     const partial=Object.values(data.series).some(s=>s.status!=='ok');
     const old=(Date.now()-Date.parse(data.generated_at))>96*3600000;
-    node.textContent='Snapshot checked '+stamp+' ET. '+(partial?'Partial refresh; see each series status. ':old?'Snapshot more than four days old; check source releases. ':'')+'Observation dates are shown below.';
+    node.textContent='Snapshot published '+stamp+' ET. '+(partial?'Partial refresh; see each series status. ':old?'Snapshot more than four days old; check source releases. ':'')+'Observation dates are shown below.';
     node.classList.toggle('error',old||partial);
   } catch (err) {
-    node.textContent=data?'Could not refresh the snapshot. Last loaded observations remain below.':'The snapshot could not be loaded. Source links and the reference guide remain available.';
+    await updateDirect();
+    const directCount=Object.keys(livePaths).filter(id=>data?.series[id]?.liveDate).length;
+    node.textContent=generation?'Could not refresh the hosted snapshot. Last loaded data and any direct NY Fed rates remain below.':directCount?'Hosted snapshot unavailable. Showing recent published NY Fed rates only; IORB and other snapshot-dependent series are unavailable.':'The hosted snapshot and direct rate feed could not be loaded. Source links and the reference guide remain available.';
     node.classList.add('error');
   } finally {await directRepo;inFlight=false;}
 }
 byId('window').addEventListener('change',()=>{if(data)draw();});
 refresh();
 setInterval(refresh,5*60*1000);
+
