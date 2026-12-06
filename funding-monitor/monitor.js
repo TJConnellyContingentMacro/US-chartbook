@@ -1,0 +1,172 @@
+'use strict';
+const vals = {};
+const colors = ['#047271','#693da0','#a1481c'];
+const pairs = [['SOFR','IORB','SOFR − IORB'], ['EFFR','IORB','EFFR − IORB'], ['TGCRRATE','IORB','TGCR − IORB'], ['SOFR','EFFR','SOFR − EFFR']];
+let data;
+let generation;
+let inFlight=false;
+const livePaths={SOFR:'secured/sofr', EFFR:'unsecured/effr', TGCRRATE:'secured/tgcr'};
+const byId = (id) => document.getElementById(id);
+const dateFmt = (d) => d ? new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z')) : 'Unavailable';
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if(text !== undefined) node.textContent=text;
+  if(className) node.className=className;
+  return node;
+}
+function set(id, nodes) { byId(id).replaceChildren(...nodes); }
+function amount(v, unit) {
+  if(v===undefined || v===null || !Number.isFinite(v)) return '—';
+  if(unit==='%') return v.toFixed(2)+'%';
+  if(unit==='bp') return (v>0?'+':'')+v.toFixed(0)+' bp';
+  if(unit==='$bn') return v>0 && v<.01 ? '$'+(v*1000).toFixed(0)+'M' : '$'+v.toFixed(3)+'B';
+  return '$'+v.toFixed(3)+'T';
+}
+function card(name, value, meta, source, status) {
+  const a = el('article',undefined,'card');
+  const h=el('h3',name);
+  if(source){const link=el('a',name);link.href=source;h.replaceChildren(link);}
+  a.append(h,el('p',value,'value'),el('p',meta,'meta'));
+  if(status) a.append(el('p',status,'meta status'));
+  return a;
+}
+function obs(id){return data.series[id]?.observations || [];}
+function last(id){return obs(id).at(-1)||[];}
+function series(id){
+  const s=data.series[id];
+  const [d,v]=last(id);
+  if(!s) return card(id,'—','No observations available');
+  return card(s.name,amount(v,s.unit),dateFmt(d)+' · '+s.cadence+(s.liveDate===d?(s.liveStale?' · recent NY Fed print':' · NY Fed direct'):''),s.source,s.status==='retained'?'Source refresh failed; last available shown':s.status==='unavailable'?'Source unavailable':null);
+}
+function spreadRows([left,right]) {
+  const rhs=vals[right];
+  return obs(left).filter(([d])=>rhs?.has(d)).map(([d,v])=>[d,Math.round((v-rhs.get(d))*100)]);
+}
+function draw() {
+  const latest = pairs.slice(0,3).map(p=>spreadRows(p)).flat().map(([d])=>d).sort().at(-1);
+  if(!latest){set('chart',[el('p','No matched observations available.')]);set('history',[]);return;}
+  const range=Number(byId('window').value);
+  const end=Date.parse(latest);
+  const start=end-(range-1)*86400000;
+  const lines=pairs.slice(0,3).map(p=>spreadRows(p).filter(([d])=>Date.parse(d)>=start));
+  const numbers=lines.flatMap(l=>l.map(([,v])=>v));
+  let low=Math.min(0,...numbers), high=Math.max(0,...numbers);
+  if(low===high){low--;high++;}
+  const [w,h]=[720,210], [l,r,t,b]=[45,12,10,32];
+  const x=d=>l+(Date.parse(d)-start)/(end-start)*(w-l-r);
+  const y=v=>t+(high-v)/(high-low)*(h-t-b);
+  const svgNS='http://www.w3.org/2000/svg';
+  function svg(tag, attrs, txt) {
+    const e=document.createElementNS(svgNS,tag);
+    Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));
+    if(txt!==undefined)e.textContent=txt;
+    return e;
+  }
+  const s=svg('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':'Spread history in basis points. Values and dates are also in the data table.'});
+  [...new Set([low,0,high])].forEach(v=>{
+    s.append(svg('line',{x1:l,x2:w-r,y1:y(v),y2:y(v),stroke:'#cfdce0'}),svg('text',{x:l-5,y:y(v)+4,'text-anchor':'end',fill:'#516672','font-size':12},v+' bp'));
+  });
+  lines.forEach((line,i)=>{
+    if(!line.length)return;
+    const d=line.map(([date,num])=>[x(date),y(num)].join(',')).join(' ');
+    s.append(svg('polyline',{points:d,fill:'none',stroke:colors[i],'stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round'}));
+    // Mark the most recent observation, so single observations render visibly.
+    const [date,num]=line.at(-1);
+    s.append(svg('circle',{cx:x(date),cy:y(num),r:4,fill:colors[i]}));
+  });
+  [start,end].forEach((d,i)=>s.append(svg('text',{x:i?w-r:l,y:h-6,'text-anchor':i?'end':'start',fill:'#516672','font-size':13},dateFmt(new Date(d).toISOString().slice(0,10)))));
+  set('chart',[s]);
+  const table=el('table');
+  const head=el('thead');const hrow=el('tr');
+  ['Date',...pairs.slice(0,3).map(p=>p[2])].forEach(label=>hrow.append(el('th',label)));head.append(hrow);table.append(head);
+  const tbody=el('tbody');
+  const maps=lines.map(l=>new Map(l));
+  [...new Set(lines.flat().map(([d])=>d))].sort().reverse().forEach(d=>{
+    const row=el('tr');row.append(el('td',dateFmt(d)));maps.forEach(m=>row.append(el('td',amount(m.get(d),'bp'))));tbody.append(row);
+  });
+  table.append(tbody);set('history',[table]);
+}
+function render() {
+  Object.entries(data.series).forEach(([k,s])=>{vals[k]=new Map(s.observations);});
+  set('rates',['SOFR','EFFR','IORB','TGCRRATE'].map(series));
+  set('spreads',pairs.map(p=>{
+    const [d,v]=spreadRows(p).at(-1)||[];
+    const partial=p.slice(0,2).some(id=>data.series[id]?.status!=='ok'|| (id!=='IORB' && last(id)[0]!==d));
+    return card(p[2],amount(v,'bp'),dateFmt(d),null,partial?'Latest common date; inputs differ or are delayed':null);
+  }));
+  set('operations',['RPONTTLD','RPONMBSD','RRPONTSYD'].map(series));
+  const [matched,res]=obs('WRESBAL').filter(([d])=>vals.TLAACBW027SBOG?.get(d)>0).at(-1)||[];
+  const liq=['WRESBAL','WTREGEN','TLAACBW027SBOG'].map(series);
+  const assets=vals.TLAACBW027SBOG?.get(matched);
+  liq.push(card('Reserves / bank assets',amount(assets?100*res/assets:null,'%'),dateFmt(matched)+' · latest common week',null,matched&&last('WRESBAL')[0]!==matched?'A newer reserve print has no matched bank-assets print yet':null));
+  const [rDate,r]=last('WRESBAL'),[gDate,g]=last('GDP');
+  liq.push(card('Reserves / nominal GDP',amount(g>0&&Number.isFinite(r)?100*r/g:null,'%'),rDate&&gDate?dateFmt(rDate)+' reserves · '+dateFmt(gDate)+' quarter start':'Inputs unavailable'));
+  set('liquidity',liq);
+  draw();
+}
+async function updateDirect() {
+  if(!data) return;
+  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const replies=await Promise.allSettled(Object.entries(livePaths).map(async ([id,path])=>{
+    const link='https://markets.newyorkfed.org/api/rates/'+path+'/last/5.json';
+    const res=await fetch(link,{cache:'no-store',signal:AbortSignal.timeout(5500)});
+    if(!res.ok) throw new Error('NY Fed unavailable');
+    const raw=await res.json();
+    if(!Array.isArray(raw.refRates)) throw new Error('unexpected NY Fed response');
+    return [id,raw.refRates.filter(o=>typeof o.effectiveDate==='string' && /^\d{4}-\d{2}-\d{2}$/.test(o.effectiveDate) && o.effectiveDate<=date && Number.isFinite(o.percentRate))];
+  }));
+  let renderNeeded=false;
+  for(const reply of replies){
+    if(reply.status!=='fulfilled') continue;
+    const [id,rates]=reply.value;
+    const s=data.series[id];
+    if(!s||!rates.length)continue;
+    const current=new Map(s.observations);
+    const newest=rates.map(o=>o.effectiveDate).sort().at(-1);
+    if(newest<(s.observations.at(-1)?.[0]||''))continue;
+    for(const o of rates)current.set(o.effectiveDate,o.percentRate);
+    s.observations=[...current].sort((a,b)=>a[0].localeCompare(b[0]));
+    // Direct source covers recent rates only; not the other dashboard series.
+    s.liveDate=newest;
+    s.liveStale=false;
+    s.status='ok';
+    renderNeeded=true;
+  }
+  if(renderNeeded)render();
+}
+async function refresh() {
+  if(inFlight)return;
+  inFlight=true;
+  const node=byId('refresh');
+  try {
+    const result=await fetch(new URL('funding-data.json',location.href),{cache:'no-store'});
+    if(!result.ok) throw new Error('snapshot unavailable');
+    const next=await result.json();
+    if(!next.series||!next.generated_at) throw new Error('invalid snapshot');
+    if(!data || generation!==next.generated_at){
+      if(data)for(const id of Object.keys(livePaths)){
+        const previous=data.series[id];
+        const incoming=next.series[id];
+        if(!previous?.liveDate||!incoming)continue;
+        const incomingLatest=incoming.observations.at(-1)?.[0]||'';
+        if(previous.liveDate<=incomingLatest)continue;
+        incoming.observations.push(...previous.observations.filter(([d])=>d>incomingLatest));
+        incoming.liveDate=previous.liveDate;
+        incoming.liveStale=true;
+      }
+      data=next;generation=next.generated_at;render();
+    }
+    await updateDirect();
+    const stamp=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',dateStyle:'medium',timeStyle:'short'}).format(new Date(data.generated_at));
+    const partial=Object.values(data.series).some(s=>s.status!=='ok');
+    const old=(Date.now()-Date.parse(data.generated_at))>96*3600000;
+    node.textContent='Snapshot checked '+stamp+' ET. '+(partial?'Partial refresh; see each series status. ':old?'Snapshot more than four days old; check source releases. ':'')+'Observation dates are shown below.';
+    node.classList.toggle('error',old||partial);
+  } catch (err) {
+    node.textContent=data?'Could not refresh the snapshot. Last loaded observations remain below.':'The snapshot could not be loaded. Source links and the reference guide remain available.';
+    node.classList.add('error');
+  } finally {inFlight=false;}
+}
+byId('window').addEventListener('change',()=>{if(data)draw();});
+refresh();
+setInterval(refresh,5*60*1000);
