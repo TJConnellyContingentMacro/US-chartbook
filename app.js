@@ -65,6 +65,43 @@ function unit(s,mode){
  if(mode==='difference')return /^(%|percent)$/i.test(s.unit)?'percentage points':s.unit;
  return '%';
 }
+// Source-specific display trees, not inferred from weight denominators or labels.
+const reportParents={
+ retail:{44000:'44X72',72200:'44X72',...Object.fromEntries(['44100','44200','44300','44400','44500','44600','44700','44800','45100','45200','45300','45400'].map(id=>[id,'44000']))},
+ construction:{HOUST1F:'HOUST',HOUSTMF:'HOUST',HOUST5F:'HOUSTMF',PERMIT1:'PERMIT',PERMITMF:'PERMIT',PERMIT5:'PERMITMF',COMPU1USA:'COMPUTSA',COMPUTSAMF:'COMPUTSA'},
+ eci:{CIS1020000000000I:'ECIALLCIV',CIS1030000000000I:'ECIALLCIV',CIU1020000000000I:'CIU1010000000000I',CIU1030000000000I:'CIU1010000000000I'},
+ ppi:{PPIDGS:'PPIFIS',PPIDSS:'PPIFIS',PPIFDG:'PPIFID',PPIFDS:'PPIFID'},
+ production:{B50002:'B50030',B54000:'B50030',B52000:'B50002',B51000:'B50002',B51100:'B51000',B51200:'B51000',B51110:'B51100',B51121:'B51100',B51122:'B51100',B51123:'B51100',B51210:'B51200',B51220:'B51200',B51211:'B51210',B51212:'B51210',B51213:'B51210',B51214:'B51210',B52100:'B52000',B52110:'B52100',B52120:'B52100',B52130:'B52100',B52300:'B52000',B54100:'B54000',B54200:'B54000',Z53010:'B53000',B53100:'Z53010',B53200:'Z53010',B53300:'B53000',B53110:'B53100',B53120:'B53100',B53130:'B53100',B53210:'B53200',B53220:'B53200',B53230:'B53200',GMF:'B00004',GMFD:'GMF',GMFN:'GMF',GMFO:'B00004',G2211:'G2211A2',G2212:'G2211A2',...Object.fromEntries(['G321','G327','G331','G332','G333','G334','G335','G3361T3','G3364T9','G337','G339'].map(id=>[id,'GMFD'])),...Object.fromEntries(['G311A2','G313A4','G315A6','G322','G323','G324','G325','G326'].map(id=>[id,'GMFN']))}
+};
+const shownBreakdowns=new Map();
+function comparisonRows(detail,slug,period,query){
+ const parents=reportParents[slug], byCode=new Map(detail.map(x=>[x.code,x]));
+ const children=new Map();
+ for(const item of detail){
+   const candidate=parents?.[item.code];
+   const p=candidate!=null&&byCode.has(candidate)&&candidate!==item.code?candidate:null;
+   if(!children.has(p))children.set(p,[]);
+   children.get(p).push(item);
+ }
+ const matches=x=>(x.label+' '+(x.code||'')+' '+x.basis).toLowerCase().includes(query);
+ const branchMatches=x=>matches(x)||(children.get(x.code)||[]).some(branchMatches);
+ const retailAlt=new Set(['44Y72','44Z72','44W72','control']);
+ const compare=(a,b)=>(Number.isFinite(b.values[period])?b.values[period]:-Infinity)-(Number.isFinite(a.values[period])?a.values[period]:-Infinity)||a.label.localeCompare(b.label);
+ const result=[];
+ function walk(parent,ancestors,group=''){
+   let items=children.get(parent)||[];
+   if(slug==='retail')items=[...items].sort(parent===null?(a,b)=>Number(retailAlt.has(a.code))-Number(retailAlt.has(b.code)):compare);
+   for(const item of items){
+     if(query&&!branchMatches(item)&&!ancestors.some(id=>matches(byCode.get(id))))continue;
+     const hasChildren=item.code!=null&&children.has(item.code);
+     const category=slug==='retail'?(ancestors.length?group:retailAlt.has(item.code)?'Overlapping measures · not components':'Retail and food services · industries by sales'):group;
+     result.push({item,ancestors,hasChildren,group:category});
+     if(hasChildren)walk(item.code,[...ancestors,item.code],category);
+   }
+ }
+ walk(null,[]);
+ return result;
+}
 function shortColumn(series,frequency){
  const interval={weekly:'1w',monthly:'1m',quarterly:'1q'}[frequency];
  const modes=new Set(series.map(item=>item.short));
@@ -211,13 +248,13 @@ async function start(){
  const additions=new Map();
  const componentNotes={
    cpi:'BLS CPI-U relative importance, December 2025 (% of all items). SA and NSA versions share a weight. Some historical series have no published match.',
-   production:'Federal Reserve G.17 relative importance (% of industrial production) for the selected month. Market and industry groups overlap.',
-   retail:'Seasonally adjusted sales as a share of total retail and food services sales in the selected month. Exclusion and control groups overlap the industry rows.',
-   construction:'Share of the corresponding total starts, permits or completions for the selected month.',
+   production:'Federal Reserve G.17 relative importance (% of industrial production) for the selected month. Market and industry breakdowns are separate views and overlap. Expand verified subtotals for selected detail.',
+   retail:'Seasonally adjusted sales as a share of total retail and food services sales in the selected month. Expand totals for true components. Exclusion and control groups are separate overlapping measures.',
+   construction:'Share of the corresponding starts, permits or completions total. Five-plus units are a subset of multifamily.',
    employment:'Payroll industry shares use total nonfarm payrolls for the selected month. Household and earnings measures have a different universe.',
    outlays:'BEA income, spending, price and saving measures use the units shown for each series.',
-   eci:'BLS compensation, wage and benefit indexes are available on both SA and NSA bases.',
-   ppi:'BLS final-demand indexes are available on both SA and NSA bases.'
+   eci:'Expand compensation to see wages and benefits on the same seasonal basis.',
+   ppi:'Expand final demand for available goods and services detail. Exclusion measures remain separate.'
  };
  const weightSources={cpi:'https://www.bls.gov/cpi/tables/relative-importance/2025.htm',production:'https://www.federalreserve.gov/releases/g17/Revisions/20261124/ipdisk/rel_imp.htm'};
  const loading=new Map();
@@ -242,7 +279,7 @@ async function start(){
    if(id==='employment')r.series.forEach(s=>{if(cpsHeadlineLabels.has(s.label))s.cps=true;});
    if(id==='gdp')r.series[0].officialShortGrowth=new Map();
    if(hasTables){
-     if(!additions.has(id))additions.set(id,Promise.all([import('./release-tables.js?v=cps-history-20261206'),fetch(id+'-detail.json?v='+encodeURIComponent(r.snapshotId||r.released),{cache:'no-cache'}).then(res=>{if(!res.ok)throw Error('Missing snapshot');return res.json()})]));
+     if(!additions.has(id))additions.set(id,Promise.all([import('./release-tables.js?v=chart-hierarchy-20261206'),fetch(id+'-detail.json?v='+encodeURIComponent(r.snapshotId||r.released),{cache:'no-cache'}).then(res=>{if(!res.ok)throw Error('Missing snapshot');return res.json()})]));
      try{
        const [module,data]=await additions.get(id);
        if(current!==r)return;
@@ -365,25 +402,27 @@ async function start(){
      sublabel(th,detail);head.append(th);
    }
    el('rows').replaceChildren();
-   const aggregateCodes=new Set(['44X72','44000','44Y72','44Z72','44W72','control']);
-   const retail=r.slug==='retail'&&!!r.detail;
-   const sales=item=>Number.isFinite(item.values[anchor])?item.values[anchor]:-Infinity;
-   const ranked=retail?[...detail].sort((a,b)=>
-     Number(aggregateCodes.has(a.code))-Number(aggregateCodes.has(b.code))||
-     sales(b)-sales(a)||a.label.localeCompare(b.label)):detail;
-   let lastGroup='';
+   const query=el('componentFilter').value.trim().toLowerCase();
+   const expanded=shownBreakdowns.get(r.slug)||new Set(r.slug==='retail'?['44X72','44000']:[]);
+   shownBreakdowns.set(r.slug,expanded);
+   let lastGroup='',nested=[],controls=[];
+   const updateBreakdowns=()=>{
+     for(const entry of nested)entry.tr.hidden=!query&&entry.ancestors.some(id=>!expanded.has(id));
+     for(const [btn,item] of controls){
+       const open=expanded.has(item.code);
+       btn.textContent=open?'−':'+';
+       btn.setAttribute('aria-expanded',String(open));
+       btn.setAttribute('aria-label',(open?'Hide':'Show')+' '+item.label+' breakdown');
+     }
+   };
    if(r.slug==='cpi'&&weighted)head.cells[0].after(head.lastElementChild);
-   for(const item of ranked){
-     const query=el('componentFilter').value.trim().toLowerCase();
-     if(query&&!(item.label+' '+(item.code||'')+' '+item.basis).toLowerCase().includes(query))continue;
-     if(retail){
-       const group=aggregateCodes.has(item.code)?'Totals and overlapping aggregates':'Components by sales · largest first';
-       if(lastGroup!==group){
-         const heading=el('rows').insertRow();heading.className='retailGroup';
-         const th=document.createElement('th');th.colSpan=cols.length;th.textContent=group;heading.append(th);lastGroup=group;
-       }
+   for(const {item,ancestors,hasChildren,group} of comparisonRows(detail,r.slug,anchor,query)){
+     if(group&&lastGroup!==group){
+       const heading=el('rows').insertRow();heading.className='retailGroup';
+       const th=document.createElement('th');th.colSpan=cols.length;th.textContent=group;heading.append(th);lastGroup=group;
      }
      const t=refPeriod(item,r,anchor),tr=el('rows').insertRow();
+     nested.push({tr,ancestors});
      const trends=windows.map(n=>trend(item,t,f,n));
      const [short,medium,long]=trends;
      let direction='';
@@ -409,6 +448,13 @@ async function start(){
            button.onclick=()=>{el('measure').value=r.series.length+detail.indexOf(item);update()};
            td.replaceChildren(button);
          }
+         if(ancestors.length)td.style.paddingInlineStart=(0.6+ancestors.length*1.15)+'rem';
+         if(hasChildren&&!query){
+           const toggle=document.createElement('button');toggle.type='button';toggle.className='seriesLink';
+           toggle.style.marginInlineEnd='0.35rem';
+           toggle.onclick=()=>{if(expanded.has(item.code))expanded.delete(item.code);else expanded.add(item.code);updateBreakdowns()};
+           controls.push([toggle,item]);td.prepend(toggle);
+         }
          if(!levelUnit)sublabel(td,'Level · '+item.unit);
          if(!trendLabel)sublabel(td,'Trend · '+trendUnit(item,f));
        }
@@ -416,6 +462,7 @@ async function start(){
      });
      if(r.slug==='cpi'&&weighted)tr.cells[0].after(tr.lastElementChild);
    }
+   updateBreakdowns();
  }
  function update(){const q=new URLSearchParams({report:r.slug,measure:el('measure').value,period:el('period').value,years:el('years').value});history.replaceState(null,'','#'+q);render()}
  el('basket').addEventListener('click',async event=>{
