@@ -40,7 +40,13 @@ function change(values,p,f,n,mode){
  const periodsPerYear=f==='quarterly'?4:f==='weekly'?52:12;
  return 100*((a/b)**(mode==='annualized'?periodsPerYear/n:1)-1);
 }
+function bindOfficialGdpGrowth(r,data){
+ const q=data.quarters,row=Array.isArray(data.lines)?data.lines.find(item=>item.line===1):null,v=row?.growth;
+ if(data.published!==r.released || !Array.isArray(q)||!Array.isArray(v)||q.length!==v.length||q.at(-1)!==r.period||!Number.isFinite(v.at(-1))||q.some((key,i)=>!/^\d{4}-(01|04|07|10)$/.test(key)||(i>0&&key<=q[i-1])))throw Error('GDP published growth vintage or quarter mismatch');
+ r.series[0].officialShortGrowth=new Map(q.flatMap((p,i)=>Number.isFinite(v[i])?[[p,v[i]]]:[]));
+}
 function metric(s,p,f,long){
+ if(!long&&s.officialShortGrowth)return s.officialShortGrowth.get(p)??null;
  const mode=long?s.long:s.short;
  const n=mode==='yoy'?(f==='quarterly'?4:f==='weekly'?52:12):1;
  return change(long&&s.annualValues?s.annualValues:s.values,p,f,n,mode);
@@ -148,6 +154,7 @@ function summary(r,anchor){
  return [headline,detail.trim()].filter(Boolean).join(' ');
 }
 function trend(s,p,f,n){
+ if(n===1&&s.officialShortGrowth)return metric(s,p,f,false);
  if(s.short==='difference'&&!isAverageLevel(s,f)){
    const delta=change(s.values,p,f,n,'difference');
    return delta===null?null:delta/n;
@@ -221,6 +228,7 @@ async function start(){
    const current=r;
    const hasTables=['employment','gdp'].includes(r.slug);
    let supplementStatus='';
+   if(id==='gdp')r.series[0].officialShortGrowth=new Map();
    if(hasTables){
      if(!additions.has(id))additions.set(id,Promise.all([import('./release-tables.js?v=a9c5400'),fetch(id+'-detail.json?v='+encodeURIComponent(r.snapshotId||r.released),{cache:'no-cache'}).then(res=>{if(!res.ok)throw Error('Missing snapshot');return res.json()})]));
      try{
@@ -228,6 +236,7 @@ async function start(){
        if(current!==r)return;
        if((data.releaseDate||data.published)!==r.released)throw Error('Release mismatch');
        if(id==='employment'&&(data.period!==r.period||data.source!==r.source||(r.snapshotId&&data.snapshotId!==r.snapshotId)))throw Error('Employment snapshot mismatch');
+       if(id==='gdp')bindOfficialGdpGrowth(r,data);
        r.tables={module,data};
      }catch{
        if(current!==r)return;
