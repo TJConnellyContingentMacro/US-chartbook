@@ -71,10 +71,10 @@
       plot(box,selected.label,'Percent · '+basis,dates,lines,bars,report.released);
     }
     const panel=add(container,'section');add(panel,'h2','Component drivers');
-    add(panel,'p','September 2026 fixed basket weights × each seasonally adjusted monthly price change. Estimates are in percentage points and differ from official BLS effects.');
+    add(panel,'p','All price changes in this table are seasonally adjusted (SA). Headline and core 12-month inflation in the main report use unadjusted indexes, as in BLS Table A. Fixed-weight impacts use September 2026 basket weights and monthly price changes. Estimates are in percentage points and differ from official BLS effects.');
     if(!all.length){add(panel,'p','Component history unavailable.');return}
     const wrap=add(panel,'div',undefined,'cpi-scroll'),table=add(wrap,'table'),head=table.createTHead().insertRow();
-    const headers=['Component','Weight (%)','Monthly (%)','3m annualized (%)','6m annualized (%)','1y (%)','Latest observed 1y','Fixed-weight impact (pp)'];
+    const headers=['Component','Weight (%)','Monthly (%)','3m annualized (%)','6m annualized (%)','1y (SA, %)','Latest observed 1y (SA)','Fixed-weight impact (pp)'];
     headers.forEach(h=>add(head,'th',h).scope='col');
     const body=table.createTBody();
     const rows=Object.entries(weights).map(([k,w])=>{
