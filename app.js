@@ -222,7 +222,7 @@ async function start(){
  const files=config.files?config.files.split(','):Object.keys(groups);
  const loaded=await Promise.allSettled(files.map(async file=>{
    if(!Object.hasOwn(groups,file))throw Error('Unknown data group');
-   const response=await fetch(file+'.json',file==='labor'?{cache:'no-cache'}:{});if(!response.ok)throw Error(file);
+   const response=await fetch(file+'.json',(file==='labor'||file==='prices')?{cache:'no-cache'}:{});if(!response.ok)throw Error(file);
    const data=await response.json();
    if(data.length!==groups[file].length)throw Error('Unexpected report count in '+file);
    return data.map((r,i)=>({...r,slug:groups[file][i][0],category:groups[file][i][1]}));
@@ -259,7 +259,7 @@ async function start(){
  const weightSources={cpi:'https://www.bls.gov/cpi/tables/relative-importance/2025.htm',production:'https://www.federalreserve.gov/releases/g17/Revisions/20261124/ipdisk/rel_imp.htm'};
  const loading=new Map();
  async function componentData(slug){
-   const response=await fetch('components/'+slug+'.bin');
+   const response=await fetch('components/'+slug+'.bin'+(slug==='cpi'?'?v='+encodeURIComponent(reports.get(slug).released):''));
    if(!response.ok)throw Error(slug);
    return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
  }
