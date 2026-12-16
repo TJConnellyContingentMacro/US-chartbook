@@ -256,10 +256,10 @@ async function start(){
    eci:'Expand compensation to see wages and benefits on the same seasonal basis.',
    ppi:'Expand final demand for available goods and services detail. Exclusion measures remain separate.'
  };
- const weightSources={cpi:'https://www.bls.gov/cpi/tables/relative-importance/2025.htm',production:'https://www.federalreserve.gov/releases/g17/Revisions/20261124/ipdisk/rel_imp.htm'};
+ const weightSources={cpi:'https://www.bls.gov/cpi/tables/relative-importance/2025.htm',production:'https://www.federalreserve.gov/releases/g17/20261216/ipdisk/rel_imp.htm'};
  const loading=new Map();
  async function componentData(slug){
-   const response=await fetch('components/'+slug+'.bin'+(slug==='cpi'?'?v='+encodeURIComponent(reports.get(slug).released):''));
+   const response=await fetch('components/'+slug+'.bin'+((slug==='cpi'||slug==='production')?'?v='+encodeURIComponent(reports.get(slug).released):''));
    if(!response.ok)throw Error(slug);
    return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
  }
