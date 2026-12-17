@@ -1,0 +1,533 @@
+{
+  "baseCommit": "5097363f354797a528518b0b27876fb17fade9d3",
+  "source": "https://www.bls.gov/news.release/archives/ppi_12152026.htm",
+  "files": {
+    "prices.json": {
+      "encoding": "json",
+      "requiredBaseSHA256": "9280bd54c593889ec9c9f9c33ba9c0e0d73bcded15c9a941b3fa8d851cadc88b",
+      "operations": [
+        {
+          "op": "replace",
+          "path": "/1/released",
+          "value": "2026-12-15"
+        },
+        {
+          "op": "replace",
+          "path": "/1/period",
+          "value": "2026-11"
+        },
+        {
+          "op": "replace",
+          "path": "/1/source",
+          "value": "https://www.bls.gov/news.release/archives/ppi_12152026.htm"
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/0/values/2026-07",
+          "value": 156.915
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/0/values/2026-08",
+          "value": 157.55
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/0/values/2026-09",
+          "value": 159.792
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/0/values/2026-10",
+          "value": 159.931
+        },
+        {
+          "op": "add",
+          "path": "/1/series/0/values/2026-11",
+          "value": 159.731
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/0/annualValues/2026-07",
+          "value": 157.286
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/0/annualValues/2026-08",
+          "value": 157.741
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/0/annualValues/2026-09",
+          "value": 159.628
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/0/annualValues/2026-10",
+          "value": 159.923
+        },
+        {
+          "op": "add",
+          "path": "/1/series/0/annualValues/2026-11",
+          "value": 159.184
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/1/values/2026-07",
+          "value": 156.38
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/1/values/2026-08",
+          "value": 158.054
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/1/values/2026-09",
+          "value": 161.98
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/1/values/2026-10",
+          "value": 163.017
+        },
+        {
+          "op": "add",
+          "path": "/1/series/1/values/2026-11",
+          "value": 160.689
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/1/annualValues/2026-07",
+          "value": 157.621
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/1/annualValues/2026-08",
+          "value": 158.91
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/1/annualValues/2026-09",
+          "value": 162.005
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/1/annualValues/2026-10",
+          "value": 162.446
+        },
+        {
+          "op": "add",
+          "path": "/1/series/1/annualValues/2026-11",
+          "value": 159.742
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/2/values/2026-07",
+          "value": 156.064
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/2/values/2026-08",
+          "value": 156.265
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/2/values/2026-09",
+          "value": 157.84
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/2/values/2026-10",
+          "value": 157.482
+        },
+        {
+          "op": "add",
+          "path": "/1/series/2/values/2026-11",
+          "value": 158.206
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/2/annualValues/2026-07",
+          "value": 156.066
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/2/annualValues/2026-08",
+          "value": 156.171
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/2/annualValues/2026-09",
+          "value": 157.588
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/2/annualValues/2026-10",
+          "value": 157.722
+        },
+        {
+          "op": "add",
+          "path": "/1/series/2/annualValues/2026-11",
+          "value": 157.818
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/3/values/2026-07",
+          "value": 154.746
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/3/values/2026-08",
+          "value": 155.02
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/3/values/2026-09",
+          "value": 156.315
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/3/values/2026-10",
+          "value": 156.299
+        },
+        {
+          "op": "add",
+          "path": "/1/series/3/values/2026-11",
+          "value": 156.991
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/3/annualValues/2026-07",
+          "value": 154.748
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/3/annualValues/2026-08",
+          "value": 154.925
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/3/annualValues/2026-09",
+          "value": 156.071
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/3/annualValues/2026-10",
+          "value": 156.449
+        },
+        {
+          "op": "add",
+          "path": "/1/series/3/annualValues/2026-11",
+          "value": 156.654
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/4/values/2026-07",
+          "value": 143.182
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/4/values/2026-08",
+          "value": 143.631
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/4/values/2026-09",
+          "value": 144.312
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/4/values/2026-10",
+          "value": 144.839
+        },
+        {
+          "op": "add",
+          "path": "/1/series/4/values/2026-11",
+          "value": 145.355
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/4/annualValues/2026-07",
+          "value": 143.338
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/4/annualValues/2026-08",
+          "value": 143.563
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/4/annualValues/2026-09",
+          "value": 143.987
+        },
+        {
+          "op": "replace",
+          "path": "/1/series/4/annualValues/2026-10",
+          "value": 144.882
+        },
+        {
+          "op": "add",
+          "path": "/1/series/4/annualValues/2026-11",
+          "value": 145.073
+        }
+      ]
+    },
+    "components/ppi.bin": {
+      "encoding": "gzip+json",
+      "requiredBaseSHA256": "84a484d000bd4ef922ddd1b40f8d5355c66c7b332b29bd2228d5941b7533e5bf",
+      "operations": [
+        {
+          "op": "replace",
+          "path": "/0/values/2026-07",
+          "value": 156.915
+        },
+        {
+          "op": "replace",
+          "path": "/0/values/2026-08",
+          "value": 157.55
+        },
+        {
+          "op": "replace",
+          "path": "/0/values/2026-09",
+          "value": 159.792
+        },
+        {
+          "op": "replace",
+          "path": "/0/values/2026-10",
+          "value": 159.931
+        },
+        {
+          "op": "add",
+          "path": "/0/values/2026-11",
+          "value": 159.731
+        },
+        {
+          "op": "replace",
+          "path": "/1/values/2026-07",
+          "value": 157.286
+        },
+        {
+          "op": "replace",
+          "path": "/1/values/2026-08",
+          "value": 157.741
+        },
+        {
+          "op": "replace",
+          "path": "/1/values/2026-09",
+          "value": 159.628
+        },
+        {
+          "op": "replace",
+          "path": "/1/values/2026-10",
+          "value": 159.923
+        },
+        {
+          "op": "add",
+          "path": "/1/values/2026-11",
+          "value": 159.184
+        },
+        {
+          "op": "replace",
+          "path": "/2/values/2026-07",
+          "value": 156.38
+        },
+        {
+          "op": "replace",
+          "path": "/2/values/2026-08",
+          "value": 158.054
+        },
+        {
+          "op": "replace",
+          "path": "/2/values/2026-09",
+          "value": 161.98
+        },
+        {
+          "op": "replace",
+          "path": "/2/values/2026-10",
+          "value": 163.017
+        },
+        {
+          "op": "add",
+          "path": "/2/values/2026-11",
+          "value": 160.689
+        },
+        {
+          "op": "replace",
+          "path": "/3/values/2026-07",
+          "value": 157.621
+        },
+        {
+          "op": "replace",
+          "path": "/3/values/2026-08",
+          "value": 158.91
+        },
+        {
+          "op": "replace",
+          "path": "/3/values/2026-09",
+          "value": 162.005
+        },
+        {
+          "op": "replace",
+          "path": "/3/values/2026-10",
+          "value": 162.446
+        },
+        {
+          "op": "add",
+          "path": "/3/values/2026-11",
+          "value": 159.742
+        },
+        {
+          "op": "replace",
+          "path": "/4/values/2026-07",
+          "value": 156.064
+        },
+        {
+          "op": "replace",
+          "path": "/4/values/2026-08",
+          "value": 156.265
+        },
+        {
+          "op": "replace",
+          "path": "/4/values/2026-09",
+          "value": 157.84
+        },
+        {
+          "op": "replace",
+          "path": "/4/values/2026-10",
+          "value": 157.482
+        },
+        {
+          "op": "add",
+          "path": "/4/values/2026-11",
+          "value": 158.206
+        },
+        {
+          "op": "replace",
+          "path": "/5/values/2026-07",
+          "value": 156.066
+        },
+        {
+          "op": "replace",
+          "path": "/5/values/2026-08",
+          "value": 156.171
+        },
+        {
+          "op": "replace",
+          "path": "/5/values/2026-09",
+          "value": 157.588
+        },
+        {
+          "op": "replace",
+          "path": "/5/values/2026-10",
+          "value": 157.722
+        },
+        {
+          "op": "add",
+          "path": "/5/values/2026-11",
+          "value": 157.818
+        },
+        {
+          "op": "replace",
+          "path": "/6/values/2026-07",
+          "value": 154.746
+        },
+        {
+          "op": "replace",
+          "path": "/6/values/2026-08",
+          "value": 155.02
+        },
+        {
+          "op": "replace",
+          "path": "/6/values/2026-09",
+          "value": 156.315
+        },
+        {
+          "op": "replace",
+          "path": "/6/values/2026-10",
+          "value": 156.299
+        },
+        {
+          "op": "add",
+          "path": "/6/values/2026-11",
+          "value": 156.991
+        },
+        {
+          "op": "replace",
+          "path": "/7/values/2026-07",
+          "value": 154.748
+        },
+        {
+          "op": "replace",
+          "path": "/7/values/2026-08",
+          "value": 154.925
+        },
+        {
+          "op": "replace",
+          "path": "/7/values/2026-09",
+          "value": 156.071
+        },
+        {
+          "op": "replace",
+          "path": "/7/values/2026-10",
+          "value": 156.449
+        },
+        {
+          "op": "add",
+          "path": "/7/values/2026-11",
+          "value": 156.654
+        },
+        {
+          "op": "replace",
+          "path": "/8/values/2026-07",
+          "value": 143.182
+        },
+        {
+          "op": "replace",
+          "path": "/8/values/2026-08",
+          "value": 143.631
+        },
+        {
+          "op": "replace",
+          "path": "/8/values/2026-09",
+          "value": 144.312
+        },
+        {
+          "op": "replace",
+          "path": "/8/values/2026-10",
+          "value": 144.839
+        },
+        {
+          "op": "add",
+          "path": "/8/values/2026-11",
+          "value": 145.355
+        },
+        {
+          "op": "replace",
+          "path": "/9/values/2026-07",
+          "value": 143.338
+        },
+        {
+          "op": "replace",
+          "path": "/9/values/2026-08",
+          "value": 143.563
+        },
+        {
+          "op": "replace",
+          "path": "/9/values/2026-09",
+          "value": 143.987
+        },
+        {
+          "op": "replace",
+          "path": "/9/values/2026-10",
+          "value": 144.882
+        },
+        {
+          "op": "add",
+          "path": "/9/values/2026-11",
+          "value": 145.073
+        }
+      ]
+    }
+  }
+}
