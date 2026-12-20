@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "title": "December reserve demand elasticity: aggregate reserves remain abundant",
+      "source": "Federal Reserve Bank of New York — Reserve Demand Elasticity",
+      "source_url": "https://www.newyorkfed.org/research/reserve-demand-elasticity",
+      "release_date": "2026-12-17",
+      "release_time": "2026-12-17T10:00:00-05:00",
+      "received_at": null,
+      "verified_at": "2026-12-20T22:08:36.587Z",
+      "summary": "The December 17 update estimates that fed funds rates remain largely insensitive to changes in aggregate bank reserves; the estimated elasticity is not statistically different from zero. This is consistent with abundant aggregate reserves, not an official FOMC determination. The estimate describes the fed funds market, not private secured funding or agency MBS repo terms.",
+      "interpretation": "The aggregate measure is reassuring, but it can coexist with year-end dealer balance-sheet constraints. On December 31, 2025, standing repo take-up reached $75 billion and SOFR rose materially while EFFR stayed inside its target range (NY Fed January 16 review). Monitor matched value-date SOFR–IORB spreads, the upper tail and volume of overnight rates, standing repo awards by collateral, and EFFR–IORB separately. A temporary secured-rate spike alone does not establish system-wide reserve scarcity.",
+      "related_sources": [
+        {
+          "title": "NY Fed: How Monetary Policy Tools Helped Limit Money Market Pressures at Year-End (Jan. 16, 2026)",
+          "url": "https://tellerwindow.newyorkfed.org/2026/01/16/how-monetary-policy-tools-helped-limit-money-market-pressures-at-year-end/"
+        }
+      ]
+    }
+  ]
+}
