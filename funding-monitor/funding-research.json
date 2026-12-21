@@ -2,6 +2,35 @@
   "schema_version": 1,
   "entries": [
     {
+      "title": "Year-end Treasury clearing and repo operations: separate fees from liquidity",
+      "source": "SEC / FICC — December 17, 2026 rule notice",
+      "source_url": "https://www.sec.gov/file/34-107226",
+      "release_date": "2026-12-17",
+      "release_time": null,
+      "received_at": null,
+      "verified_at": "2026-12-21T00:09:31.462Z",
+      "summary": "FICC's Government Securities Division is scheduled to reduce its end-of-day position fee from $0.105 to $0.095 per $1 million of assessed par on January 1, 2027. The fee uses absolute net positions by CUSIP at day-end, not financing volume. Eligible Treasury cash and repo clearing compliance dates remain December 31, 2026 and June 30, 2027, respectively. SIFMA recommends 2 p.m. ET fixed-income trading closes on December 24 and 31, without changing settlement cutoffs. BrokerTec Quote U.S. repo lists 3:30 p.m. ET early closes on both dates; venue-specific schedules can change.",
+      "interpretation": "The fee cut is about 9.5% of this one charge, or only $10 per business day per hypothetical $1 billion of constant assessed positions. It is not a haircut or funding-rate reduction, a mandate on agency MBS repo, or evidence of dealer pass-through. The more useful year-end check is which clearing routes are already operational and whether cash, margin and settlement deadlines are covered independently of venue trading hours. Verify Desk, custodian and counterparty cutoff times rather than assuming them from the holiday schedule.",
+      "related_sources": [
+        {
+          "title": "SEC Treasury clearing implementation and deadlines",
+          "url": "https://www.sec.gov/featured-topics/treasury-clearing-implementation"
+        },
+        {
+          "title": "SIFMA Christmas holiday fixed-income hours",
+          "url": "https://www.sifma.org/news/press-releases/sifma-fixed-income-market-close-recommendations-in-the-u-s-the-u-k-and-japan-for-the-christmas-day-and-u-k-boxing-day-holidays-2026"
+        },
+        {
+          "title": "SIFMA New Year's holiday fixed-income hours",
+          "url": "https://www.sifma.org/news/press-releases/sifma-fixed-income-market-close-recommendations-in-the-u-s-the-u-k-and-japan-for-new-years-day-holiday-2026"
+        },
+        {
+          "title": "CME BrokerTec trading hours",
+          "url": "https://www.cmegroup.com/trading-hours"
+        }
+      ]
+    },
+    {
       "title": "December reserve demand elasticity: aggregate reserves remain abundant",
       "source": "Federal Reserve Bank of New York — Reserve Demand Elasticity",
       "source_url": "https://www.newyorkfed.org/research/reserve-demand-elasticity",
