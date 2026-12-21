@@ -65,10 +65,12 @@ async function updateRepo(){
   try{
     const r=await fetch('https://markets.newyorkfed.org/api/rp/repo/all/results/last/4.json',{cache:'no-store',signal:AbortSignal.timeout(5500)});
     if(!r.ok)throw new Error('NY Fed repo unavailable');
-    const days=parseRepo(await r.json(),today);
+    const raw=await r.json();
+    const days=parseRepo(raw,today);
     if(!days.size)throw new Error('No qualifying NY Fed results');
     repoResults=days;
     showRepo(repoResults,today);
+    window.FundingHistory?.ingestRepo(raw);
   }catch(err){
     if(repoResults)showRepo(repoResults,today,true);
     else byId('repo-timing').textContent='Direct operation feed unavailable. See the daily published series below.';
@@ -209,6 +211,7 @@ function render() {
   liq.push(card('Reserves / nominal GDP',amount(g>0&&Number.isFinite(r)?100*r/g:null,'%'),rDate&&gDate?dateFmt(rDate)+' reserves · '+dateFmt(gDate)+' quarter start':'Inputs unavailable'));
   set('liquidity',liq);
   draw();
+  window.FundingHistory?.renderSnapshot(data);
 }
 async function updateDirect() {
   if(!data)data={series:{}};
