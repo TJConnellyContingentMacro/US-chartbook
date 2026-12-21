@@ -1,0 +1,27 @@
+/* Historical funding charts, responsive and keyboard/touch accessible. */
+.hist-filter{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:20px 0 8px}
+.hist-filter h3{margin:0}.hist-filter label{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--dim)}
+.hist-filter select{font:inherit;padding:6px;border:1px solid var(--border);border-radius:5px;background:#fff;color:#192d38}
+.hist-card{min-width:0;overflow:hidden}
+.hist-card h3{margin:0 0 .35em}
+.hist-card .note{margin:.35em 0;max-width:900px}
+.hist-status{margin-top:5px}
+.hist-legend{display:flex;flex-wrap:wrap;gap:7px 15px;margin:10px 0 5px;font-size:.8rem;color:var(--dim)}
+.hist-legend>span{display:inline-flex;align-items:center;gap:5px}
+.hist-key{width:13px;height:4px;border-radius:2px;display:inline-block}
+.hist-plot{min-width:0}
+.hist-plot svg{width:100%;height:auto;display:block;touch-action:pan-y}
+.hist-overlay{cursor:crosshair}
+.hist-readout{background:#f3f8f8;border:1px solid #d9e6e7;border-radius:7px;margin:7px 0;padding:9px 12px;font-size:.85rem;font-variant-numeric:tabular-nums}
+.hist-readout:empty{display:none}
+.hist-readout-values{display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0 0}
+.hist-readout-values span{padding-left:6px;border-left:3px solid;font-weight:600;overflow-wrap:anywhere}
+.hist-readout .meta{margin:4px 0 0}
+.hist-scrub{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;margin:8px 0 10px}
+.hist-scrub[hidden]{display:none}
+.hist-scrub label{font-size:.8rem;color:var(--dim)}
+.hist-scrub input{width:100%;min-width:0;accent-color:var(--teal)}
+.hist-card details summary{font-size:.86rem}
+.hist-card th[scope=row]{font-weight:500}
+.hist-table-note{text-align:left;font-size:.78rem;white-space:normal;min-width:160px}
+@media(max-width:540px){.hist-filter{margin-top:16px}.hist-filter label{width:100%;justify-content:space-between}.hist-scrub{grid-template-columns:1fr;gap:3px}.hist-readout{font-size:.82rem;padding:8px}.hist-readout-values{display:grid;gap:5px}.hist-card h3{font-size:1.05rem}}
