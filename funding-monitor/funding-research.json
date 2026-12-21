@@ -39,11 +39,23 @@
       "received_at": "2026-12-17T15:11:09Z",
       "verified_at": "2026-12-20T22:08:36.587Z",
       "summary": "The December 17 update estimates that fed funds rates remain largely insensitive to changes in aggregate bank reserves; the estimated elasticity is not statistically different from zero. This is consistent with abundant aggregate reserves, not an official FOMC determination. The estimate describes the fed funds market, not private secured funding or agency MBS repo terms.",
-      "interpretation": "The aggregate measure is reassuring, but it can coexist with year-end dealer balance-sheet constraints. On December 31, 2025, standing repo take-up reached $75 billion and SOFR rose materially while EFFR stayed inside its target range (NY Fed January 16 review). Monitor matched value-date SOFR–IORB spreads, the upper tail and volume of overnight rates, standing repo awards by reported proposition security type (not necessarily collateral actually posted), and EFFR–IORB separately. A temporary secured-rate spike alone does not establish system-wide reserve scarcity.",
+      "interpretation": "The aggregate measure is reassuring, but it can coexist with year-end dealer balance-sheet constraints. Historical benchmark (Dec. 31, 2025): $74.6B standing repo, all AM ($43.1B MBS proposition category and $31.5B Treasury; $0 PM), alongside $105.993B ON RRP. SOFR was 3.87%, 22 bp above IORB (99th percentile +35 bp), and EFFR was 1 bp below IORB. By Jan. 2, 2026, SOFR–IORB eased to +10 bp even as standing repo totaled $22.8B, $19.8B in the PM. This is consistent with frictions in reallocating liquidity, not proof of their cause. Monitor matched value-date SOFR–IORB spreads, upper tail and volume, standing repo by reported proposition security type (not necessarily collateral delivered), and EFFR–IORB separately. SOFR is Treasury funding, not private MBS repo. A temporary secured-rate spike alone does not establish system-wide reserve scarcity. Select All available in section 03 to retain last year's operation date beyond the default one-year window.",
       "related_sources": [
         {
           "title": "NY Fed: How Monetary Policy Tools Helped Limit Money Market Pressures at Year-End (Jan. 16, 2026)",
           "url": "https://tellerwindow.newyorkfed.org/2026/01/16/how-monetary-policy-tools-helped-limit-money-market-pressures-at-year-end/"
+        },
+        {
+          "title": "NY Fed standing repo operation results",
+          "url": "https://markets.newyorkfed.org/api/rp/repo/all/results/last/800.json"
+        },
+        {
+          "title": "FRED: SOFR 99th percentile",
+          "url": "https://fred.stlouisfed.org/series/SOFR99"
+        },
+        {
+          "title": "FRED: overnight RRP",
+          "url": "https://fred.stlouisfed.org/series/RRPONTSYD"
         }
       ]
     }
