@@ -2,6 +2,27 @@
   "schema_version": 1,
   "entries": [
     {
+      "title": "December dealer financing survey: limited agency RMBS tightening",
+      "source": "Federal Reserve Board",
+      "source_url": "https://www.federalreserve.gov/data/scoos/scoos-202612.htm",
+      "release_date": "2026-12-17",
+      "release_time": "2026-12-17T19:00:00Z",
+      "received_at": null,
+      "verified_at": "2026-12-22T14:06:29.056Z",
+      "summary": "For September–November, 2 of 18 dealers reported wider agency RMBS financing spreads for average clients, versus none of 15 in the previous survey; the other 16 reported no change. One dealer tightened each of haircuts, maximum maturity and funding amount (not necessarily the same dealer). For Treasury financing since year-end 2025, 12 of 19 ranked cash–futures basis trades as the largest decline in hedge fund demand and 9 of 19 ranked swap-spread trades as the largest increase; overall hedge fund demand was flat on net.",
+      "interpretation": "The survey points to pockets of tightening rather than a broad agency repo repricing. A change in the mix of Treasury relative-value trades may affect how dealers allocate capacity, but does not establish aggregate leverage, today's agency repo basis, or any particular borrower's access. Compare actual term, haircut and counterparty availability with the year-end funding monitor; respondent counts differ between surveys and are not matched.",
+      "related_sources": [
+        {
+          "title": "September 2026 dealer survey, Q62",
+          "url": "https://www.federalreserve.gov/data/scoos/scoos-202609.htm"
+        },
+        {
+          "title": "Federal Reserve December 2026 calendar",
+          "url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
+        }
+      ]
+    },
+    {
       "title": "Year-end Treasury clearing and repo operations: separate fees from liquidity",
       "source": "SEC / FICC — December 17, 2026 rule notice",
       "source_url": "https://www.sec.gov/file/34-107226",
