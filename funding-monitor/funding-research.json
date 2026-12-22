@@ -2,6 +2,23 @@
   "schema_version": 1,
   "entries": [
     {
+      "title": "Western Alliance added to standing repo counterparties",
+      "source": "Federal Reserve Bank of New York",
+      "source_url": "https://www.newyorkfed.org/markets/standing-repo-counterparties",
+      "release_date": "2026-12-22",
+      "release_time": null,
+      "received_at": "2026-12-22T15:08:12.000Z",
+      "verified_at": "2026-12-22T18:22:37.003Z",
+      "summary": "The New York Fed added Western Alliance Bank to its standing repo counterparty list effective December 22. Eligible counterparties may transact in standing overnight repo once operationally ready. Daily published awards are aggregate amounts by security type, not bank-specific usage.",
+      "interpretation": "The addition broadens potential access to the Fed's liquidity backstop ahead of year-end. Eligibility alone is not evidence of borrowing, distress, more private dealer capacity, or cheaper agency MBS repo. Monitor actual operation results and market spreads separately; the Fed releases counterparty-level transaction details with a two-year lag.",
+      "related_sources": [
+        {
+          "title": "NY Fed standing repo operations FAQ",
+          "url": "https://www.newyorkfed.org/markets/repo-agreement-ops-faq"
+        }
+      ]
+    },
+    {
       "title": "December dealer financing survey: limited agency RMBS tightening",
       "source": "Federal Reserve Board",
       "source_url": "https://www.federalreserve.gov/data/scoos/scoos-202612.htm",
