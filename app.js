@@ -231,6 +231,27 @@ async function start(){
  const missing=files.filter((f,i)=>loaded[i].status==='rejected');
  el('loadStatus').hidden=!missing.length;
  if(missing.length)el('loadStatus').textContent='Report data unavailable for '+missing.join(', ')+'.';
+ // Keep the legacy shared payload readable by older clients. New clients use
+ // the independently reviewed claims snapshot, or show an explicit failure.
+ const claimsIndex=items.findIndex(item=>item.slug==='claims');
+ if(claimsIndex>=0){
+   try{
+     const response=await fetch('claims.json',{cache:'no-cache'});
+     if(!response.ok)throw Error('Claims fetch failed');
+     const claims=await response.json();
+     const old=items[claimsIndex];
+     if(claims.title!==old.title || claims.released<old.released ||
+        !/^[0-9a-f]{64}$/.test(claims.snapshotId) ||
+        claims.series.length!==old.series.length ||
+        !claims.series.every((row,i)=>row.label===old.series[i].label &&
+          Number.isFinite(row.values[row.period])))throw Error('Invalid claims snapshot');
+     items[claimsIndex]={...claims,slug:'claims',category:old.category};
+   }catch{
+     items.splice(claimsIndex,1);
+     el('loadStatus').hidden=false;
+     el('loadStatus').textContent=(missing.length?el('loadStatus').textContent+' ':'')+'Weekly claims unavailable.';
+   }
+ }
  const reports=new Map(items.map(r=>[r.slug,r]));
  for(const r of items)el('report').add(new Option(r.title,r.slug));
  for(const category of ['Prices','Labor market','Spending and income','Housing','Output and trade']){
