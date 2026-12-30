@@ -2,6 +2,27 @@
   "schema_version": 1,
   "entries": [
     {
+      "title": "December FOMC minutes: reserve purchases resume with year-end backstop",
+      "source": "Federal Reserve Board — December 8–9 FOMC minutes",
+      "source_url": "https://www.federalreserve.gov/monetarypolicy/fomcminutes20261209.htm",
+      "release_date": "2026-12-30",
+      "release_time": "2026-12-30T19:00:00Z",
+      "received_at": null,
+      "verified_at": "2026-12-30T21:59:11.116Z",
+      "summary": "The minutes describe the Desk’s assessment at the December meeting: reserves were estimated near the middle of the ample range, following four monthly purchase periods without reserve-management purchases. The Desk planned $10 billion of reserve-management purchases to offset growth in nonreserve liabilities. Its assessment was that these purchases could modestly cushion year-end pressures, but standing repo was the stronger backstop. The Desk anticipated a sizable April tax-season drain without, at that time, expecting reserves to fall below ample. The NY Fed’s December 14–January 14 schedule separately lists $12.4 billion of reinvestments.",
+      "interpretation": "This is new explanation of an already-announced purchase schedule, not a new purchase announcement or evidence of current reserve scarcity. Monitor actual year-end SOFR minus IORB and the SOFR upper tail, standing repo awards by proposition security type, and EFFR minus IORB relative to the prior year-end benchmark. Treasury repo rates and published aggregate standing repo do not demonstrate private agency MBS funding costs or which collateral was delivered. The April outlook was conditional on information available December 8–9.",
+      "related_sources": [
+        {
+          "title": "Federal Reserve release at 2 p.m. ET",
+          "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm"
+        },
+        {
+          "title": "NY Fed Treasury operations schedule",
+          "url": "https://www.newyorkfed.org/markets/domestic-market-operations/monetary-policy-implementation/treasury-securities/treasury-securities-operational-details"
+        }
+      ]
+    },
+    {
       "title": "Western Alliance added to standing repo counterparties",
       "source": "Federal Reserve Bank of New York",
       "source_url": "https://www.newyorkfed.org/markets/standing-repo-counterparties",
