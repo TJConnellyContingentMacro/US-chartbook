@@ -1,0 +1,12 @@
+{
+  "released": "2026-12-31",
+  "source": "https://www.dol.gov/sites/dolgov/files/OPA/newsreleases/ui-claims/20261902.pdf",
+  "initialWeek": "2026-12-26",
+  "observations": {
+    "ICSA": [188000, 182000],
+    "CCSA": [1637000, 1638000],
+    "IC4WSA": [186250, 184500],
+    "CC4WSA": [1648250, 1667000]
+  },
+  "previouslyPublished": {"ICSA": 181000, "CCSA": 1652000, "IC4WSA": 184500, "CC4WSA": 1672000}
+}
