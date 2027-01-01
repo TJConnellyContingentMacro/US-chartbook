@@ -194,6 +194,39 @@ function draw() {
   });
   table.append(tbody);set('history',[table]);
 }
+function financingPanel(){
+ const eff=new Map(spreadRows(pairs[1]));
+ const rows=spreadRows(pairs[0]).filter(([d])=>eff.has(d)).map(([d,s])=>[d,s,eff.get(d)]);
+ const date=rows.at(-1)?.[0], week=last('WRESBAL')[0];
+ const age=d=>(Date.parse(etDate())-Date.parse(d))/86400000;
+ const fresh=date && age(date)<=4 && ['SOFR','EFFR','IORB'].every(k=>data.series[k]?.status==='ok' && (k==='IORB'||last(k)[0]===date));
+ const base=rows.slice(-23,-3), recent=rows.slice(-3);
+ const median=i=>{const a=base.map(r=>r[i]).sort((a,b)=>a-b);return (a[9]+a[10])/2};
+ const shift=(i,n)=>[1,-1].find(sign=>recent.every(r=>sign*(r[i]-median(i))>=n))||0;
+ const valid=fresh && base.length===20 && age(base[0][0])<=42 && age(recent[0][0])-age(date)<=6;
+ const s=valid&&shift(1,5), e=valid&&shift(2,2);
+ let title=!valid?'Insufficient or delayed rate data':s*e<0?'Secured and unsecured rates diverging':s||e?(s&&e?'Both spreads':s?'SOFR spread':'EFFR spread')+((s||e)>0?' widening':' narrowing'):'No persistent spread shift';
+ let box=byId('financing');
+ if(!box){box=el('div',undefined,'chart-card');box.id='financing';byId('spreads').after(box)}
+ box.replaceChildren(el('p','MORTGAGE REIT FINANCING','eyebrow'),el('h3',title));
+ const bp=v=>(v>0?'+':'')+v;
+ if(rows.length){
+ const t=el('table');t.style.width='100%';
+ const row=(cells,tag='td')=>{const tr=el('tr');cells.forEach(c=>tr.append(el(tag,c)));t.append(tr)};
+ row(['Date','SOFR − IORB','EFFR − IORB'],'th');
+ rows.slice(-5).reverse().forEach(([d,a,b])=>row([d,bp(a),bp(b)]));
+ if(base.length===20)row(['Prior 20 median',bp(median(1)),bp(median(2))]);
+ box.append(t)}
+ box.append(el('p','Basis points. Review when all three latest matched sessions move at least 5 bp in SOFR or 2 bp in EFFR in one direction versus the preceding 20-session median. Check calendar effects before acting.','note'));
+ if(week){
+ const change=n=>{const prior=vals.WRESBAL.get(new Date(Date.parse(week)-n*86400000).toISOString().slice(0,10));return prior==null?'unavailable':bp(+((last('WRESBAL')[1]-prior)*1000).toFixed(1))+' bn'};
+ box.append(el('p','Weekly average reserves · '+week+' · $'+last('WRESBAL')[1].toFixed(3)+' tn · 1 week '+change(7)+' · 4 weeks '+change(28)+(age(week)>10||data.series.WRESBAL.status!=='ok'?' · Delayed input':'')))}
+ else box.append(el('p','Reserve data unavailable.'));
+ box.append(el('p',!valid?'Check dates before assessing financing.':s*e<0?'Check dealer quotes before attributing divergence to scarcity.':s>0?'Compare Agency repo rollover quotes and term premiums. SOFR hedges leave dealer basis risk. '+(e>0?'Review liquidity buffers as unsecured pressure confirms the move.':'Check settlement effects first.'):e>0?'Watch for spillover to repo and review dealer capacity.':s<0||e<0?'Confirm easing in Agency repo quotes before assuming lower funding costs.':'Compare Agency repo quotes with SOFR. Stable spreads alone do not establish reserve adequacy.'));
+ const links=el('p','Assess ample reserves against Fed guidance and pricing. ');
+ for(const [label,url] of Object.entries({'FOMC statements and minutes':'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm','H.4.1':'https://www.federalreserve.gov/releases/h41/current/','SOFR':'https://www.newyorkfed.org/markets/reference-rates/sofr','EFFR':'https://www.newyorkfed.org/markets/reference-rates/effr','IORB':'https://www.federalreserve.gov/monetarypolicy/reserve-balances.htm','Commentary':'#research-log'})){const a=el('a',label);a.href=url;links.append(' · ',a)}
+ box.append(links);
+}
 function render() {
   Object.entries(data.series).forEach(([k,s])=>{vals[k]=new Map(s.observations);});
   set('rates',['SOFR','EFFR','IORB','TGCRRATE'].map(series));
@@ -202,6 +235,7 @@ function render() {
     const partial=p.slice(0,2).some(id=>data.series[id]?.status!=='ok'|| (id!=='IORB' && last(id)[0]!==d));
     return card(p[2],amount(v,'bp'),dateFmt(d),null,partial?'Latest common date; inputs differ or are delayed':null);
   }));
+  financingPanel();
   set('operations',['RPONTTLD','RPONMBSD','RRPONTSYD'].map(series));
   const [matched,res]=obs('WRESBAL').filter(([d])=>vals.TLAACBW027SBOG?.get(d)>0).at(-1)||[];
   const liq=['WRESBAL','WTREGEN','TLAACBW027SBOG'].map(series);
