@@ -40,6 +40,31 @@
       ]
     },
     {
+      "title": "November MMF agency MBS repo collateral rebounds",
+      "source": "SEC Form N-MFP statistics",
+      "source_url": "https://www.sec.gov/files/investment/mmf-statistics-11-2026.pdf",
+      "release_date": "2026-12-18",
+      "release_time": "2026-12-18T20:12:43Z",
+      "received_at": null,
+      "verified_at": "2027-01-01T05:12:11Z",
+      "summary": "November agency MBS collateral reported against money-fund repurchase agreements reached $697.5 billion, up $47.8 billion (+7.4%) from October, or 23.78% of all collateral versus 22.73%. Agency CMO collateral separately increased $12.5 billion to $108.7 billion. Aggregate repo investment value rose $72.5 billion to $2,861.9 billion, while centrally cleared repo across all collateral fell $14.2 billion; non-centrally cleared repo increased $86.6 billion (rounding differences).",
+      "interpretation": "Money-fund cash growth alone does not establish the availability or pricing of agency MBS financing to any borrower. Collateral values are not cash principal, month-end levels are not transaction flows, and the all-collateral clearing split cannot be attributed to MBS. November holdings do not establish year-end funding conditions.",
+      "related_sources": [
+        {
+          "title": "SEC Table 8.1 (clearing) and Table 8.3 (maturity)",
+          "url": "https://www.sec.gov/files/investment/mmf-statistics-11-2026.pdf#page=32"
+        },
+        {
+          "title": "SEC Table 8.4 (collateral by category)",
+          "url": "https://www.sec.gov/files/investment/mmf-statistics-11-2026.pdf#page=33"
+        },
+        {
+          "title": "SEC dated publication index",
+          "url": "https://www.sec.gov/newsroom/whats-new?page=2&tag=36681,36691,36696,36686,36411,34141,35221,34916,34706,321801&type=news,secarticle,link"
+        }
+      ]
+    },
+    {
       "title": "December dealer financing survey: limited agency RMBS tightening",
       "source": "Federal Reserve Board",
       "source_url": "https://www.federalreserve.gov/data/scoos/scoos-202612.htm",
